@@ -1,4 +1,4 @@
-# Kaboha Finance
+# Cafena
 
 Kaboha Finance es una aplicación web diseñada para administrar finanzas, ventas y rentabilidad de un negocio de café de especialidad.
 
