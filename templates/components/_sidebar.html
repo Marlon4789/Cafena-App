@@ -1,0 +1,67 @@
+<aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-label="Navegación de Cafena">
+    <div class="offcanvas-header app-sidebar-mobile-header d-lg-none">
+        <div>
+            <p class="app-brand-eyebrow mb-1">Gestión cafetera</p>
+            <h2 class="h5 mb-0" id="appSidebarLabel">Cafena</h2>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Cerrar navegación"></button>
+    </div>
+    <div class="app-sidebar-content">
+        <a class="app-brand d-none d-lg-flex" href="{% url 'dashboard_home' %}" aria-label="Cafena, ir al panel de control">
+            <span class="app-brand-mark" aria-hidden="true"><i class="bi bi-cup-hot-fill"></i></span>
+            <span>
+                <span class="app-brand-name">Cafena</span>
+                <span class="app-brand-subtitle">Gestión cafetera</span>
+            </span>
+        </a>
+
+        <nav class="app-navigation" aria-label="Navegación principal">
+            <p class="app-nav-label">General</p>
+            <a class="app-nav-link {% if request.resolver_match.url_name == 'dashboard_home' %}is-active{% endif %}" href="{% url 'dashboard_home' %}"{% if request.resolver_match.url_name == 'dashboard_home' %} aria-current="page"{% endif %}>
+                <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span>
+            </a>
+
+            {% if user.is_authenticated %}
+                <p class="app-nav-label">Mi finca</p>
+                <a class="app-nav-link {% if request.resolver_match.url_name == 'farm_list' or request.resolver_match.url_name == 'farm_create' or request.resolver_match.url_name == 'farm_edit' %}is-active{% endif %}"{% if request.resolver_match.url_name == 'farm_list' or request.resolver_match.url_name == 'farm_create' or request.resolver_match.url_name == 'farm_edit' %} aria-current="page"{% endif %} href="{% url 'farm_list' %}">Fincas<i class="bi bi-house-door" aria-hidden="true"></i>
+                </a>
+                <a class="app-nav-link {% if request.resolver_match.url_name == 'lot_list' or request.resolver_match.url_name == 'lot_create' or request.resolver_match.url_name == 'lot_edit' %}is-active{% endif %}"{% if request.resolver_match.url_name == 'lot_list' or request.resolver_match.url_name == 'lot_create' or request.resolver_match.url_name == 'lot_edit' %} aria-current="page"{% endif %} href="{% url 'lot_list' %}">Lotes<i class="bi bi-geo-alt" aria-hidden="true"></i>
+                </a>
+                <a class="app-nav-link {% if request.resolver_match.url_name == 'crop_cycle_list' or request.resolver_match.url_name == 'crop_cycle_create' or request.resolver_match.url_name == 'crop_cycle_edit' %}is-active{% endif %}"{% if request.resolver_match.url_name == 'crop_cycle_list' or request.resolver_match.url_name == 'crop_cycle_create' or request.resolver_match.url_name == 'crop_cycle_edit' %} aria-current="page"{% endif %} href="{% url 'crop_cycle_list' %}">Ciclos<i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                </a>
+
+                <p class="app-nav-label">Producción</p>
+                <a class="app-nav-link {% if request.resolver_match.url_name == 'activity_list' or request.resolver_match.url_name == 'activity_create' or request.resolver_match.url_name == 'activity_edit' %}is-active{% endif %}"{% if request.resolver_match.url_name == 'activity_list' or request.resolver_match.url_name == 'activity_create' or request.resolver_match.url_name == 'activity_edit' %} aria-current="page"{% endif %} href="{% url 'activity_list' %}">Actividades<i class="bi bi-flower1" aria-hidden="true"></i>
+                </a>
+                <a class="app-nav-link {% if request.resolver_match.url_name == 'harvest_list' or request.resolver_match.url_name == 'harvest_create' or request.resolver_match.url_name == 'harvest_inventory_register' %}is-active{% endif %}" href="{% url 'harvest_list' %}"{% if request.resolver_match.url_name == 'harvest_list' or request.resolver_match.url_name == 'harvest_create' or request.resolver_match.url_name == 'harvest_inventory_register' %} aria-current="page"{% endif %}>
+                    <i class="bi bi-basket2" aria-hidden="true"></i><span>Cosechas</span>
+                </a>
+            {% endif %}
+
+            <p class="app-nav-label">Operación</p>
+            <a class="app-nav-link {% if request.resolver_match.url_name == 'inventory_list' %}is-active{% endif %}" href="{% url 'inventory_list' %}"{% if request.resolver_match.url_name == 'inventory_list' %} aria-current="page"{% endif %}>
+                <i class="bi bi-box-seam" aria-hidden="true"></i><span>Inventario</span>
+            </a>
+
+            <p class="app-nav-label">Comercial</p>
+            <a class="app-nav-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_delete' %}is-active{% endif %}" href="{% url 'product_list' %}"{% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_delete' %} aria-current="page"{% endif %}>
+                <i class="bi bi-tags" aria-hidden="true"></i><span>Productos</span>
+            </a>
+            <a class="app-nav-link {% if request.resolver_match.url_name == 'sale_list' or request.resolver_match.url_name == 'sale_create' or request.resolver_match.url_name == 'sale_edit' or request.resolver_match.url_name == 'sale_delete' %}is-active{% endif %}" href="{% url 'sale_list' %}"{% if request.resolver_match.url_name == 'sale_list' or request.resolver_match.url_name == 'sale_create' or request.resolver_match.url_name == 'sale_edit' or request.resolver_match.url_name == 'sale_delete' %} aria-current="page"{% endif %}>
+                <i class="bi bi-receipt" aria-hidden="true"></i><span>Ventas</span>
+            </a>
+
+            <p class="app-nav-label">Finanzas</p>
+            <a class="app-nav-link {% if request.resolver_match.url_name == 'expense_list' or request.resolver_match.url_name == 'expense_create' or request.resolver_match.url_name == 'expense_edit' or request.resolver_match.url_name == 'expense_delete' %}is-active{% endif %}" href="{% url 'expense_list' %}"{% if request.resolver_match.url_name == 'expense_list' or request.resolver_match.url_name == 'expense_create' or request.resolver_match.url_name == 'expense_edit' or request.resolver_match.url_name == 'expense_delete' %} aria-current="page"{% endif %}>
+                <i class="bi bi-wallet2" aria-hidden="true"></i><span>Gastos</span>
+            </a>
+
+            {% if user.is_staff %}
+                <p class="app-nav-label">Configuración</p>
+                <a class="app-nav-link" href="{% url 'admin:index' %}">
+                    <i class="bi bi-gear" aria-hidden="true"></i><span>Administración</span>
+                </a>
+            {% endif %}
+        </nav>
+    </div>
+</aside>

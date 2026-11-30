@@ -9,11 +9,6 @@
     </div>
     <a class="btn btn-primary btn-icon-text" href="{% url 'product_create' %}"><i class="bi bi-plus-lg me-1"></i>Nuevo producto</a>
 </div>
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert alert-warning" role="alert">{{ message }}</div>
-    {% endfor %}
-{% endif %}
 <div class="card shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
