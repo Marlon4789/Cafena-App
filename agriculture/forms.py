@@ -2,8 +2,81 @@ from decimal import Decimal
 
 from django import forms
 
-from agriculture.models import CropCycle
+from agriculture.models import AgriculturalActivity, CropCycle, Farm, Lot
 from products.models import Product
+
+
+class LotForm(forms.ModelForm):
+    class Meta:
+        model = Lot
+        fields = ['farm', 'code', 'name', 'area_ha', 'current_tree_count', 'status', 'notes']
+        help_texts = {
+            'code': 'Identificador corto dentro de la finca, por ejemplo L-01.',
+            'area_ha': 'Área del lote en hectáreas.',
+            'current_tree_count': 'Opcional. Número aproximado de árboles hoy.',
+        }
+        widgets = {
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['farm'].queryset = Farm.objects.filter(owner=user).order_by('name')
+        # Moving a lot would rewrite the farm of its cycles and harvests in the traceability.
+        if self.instance.pk:
+            self.fields['farm'].disabled = True
+
+
+class FarmForm(forms.ModelForm):
+    class Meta:
+        model = Farm
+        fields = ['name', 'code', 'department', 'municipality', 'address', 'total_area_ha', 'notes', 'active']
+        widgets = {
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+
+class CropCycleForm(forms.ModelForm):
+    class Meta:
+        model = CropCycle
+        fields = ['lot', 'cycle_type', 'start_date', 'end_date', 'planted_tree_count', 'notes']
+        help_texts = {
+            'end_date': 'Déjala vacía mientras el ciclo siga abierto.',
+            'planted_tree_count': 'Opcional. Árboles sembrados al iniciar el ciclo.',
+        }
+        widgets = {
+            'start_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'end_date': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['lot'].queryset = Lot.objects.filter(farm__owner=user).select_related('farm').order_by(
+            'farm__name', 'code',
+        )
+        # Moving a cycle would rewrite the lot and farm of its activities and harvests.
+        if self.instance.pk:
+            self.fields['lot'].disabled = True
+
+
+class AgriculturalActivityForm(forms.ModelForm):
+    class Meta:
+        model = AgriculturalActivity
+        fields = ['crop_cycle', 'activity_type', 'performed_on', 'notes']
+        widgets = {
+            'performed_on': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['crop_cycle'].queryset = CropCycle.objects.filter(
+            lot__farm__owner=user,
+        ).select_related('lot', 'lot__farm')
+        # Moving an activity would shift its inputs and labor to another cycle.
+        if self.instance.pk:
+            self.fields['crop_cycle'].disabled = True
 
 
 class HarvestCreateForm(forms.Form):

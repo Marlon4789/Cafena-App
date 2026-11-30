@@ -3,6 +3,18 @@ from django.urls import path
 from agriculture import views
 
 urlpatterns = [
+    path('farms/', views.farm_list, name='farm_list'),
+    path('farms/new/', views.farm_create, name='farm_create'),
+    path('farms/<int:pk>/edit/', views.farm_edit, name='farm_edit'),
+    path('lots/', views.lot_list, name='lot_list'),
+    path('lots/new/', views.lot_create, name='lot_create'),
+    path('lots/<int:pk>/edit/', views.lot_edit, name='lot_edit'),
+    path('cycles/', views.crop_cycle_list, name='crop_cycle_list'),
+    path('cycles/new/', views.crop_cycle_create, name='crop_cycle_create'),
+    path('cycles/<int:pk>/edit/', views.crop_cycle_edit, name='crop_cycle_edit'),
+    path('activities/', views.activity_list, name='activity_list'),
+    path('activities/new/', views.activity_create, name='activity_create'),
+    path('activities/<int:pk>/edit/', views.activity_edit, name='activity_edit'),
     path('harvests/', views.harvest_list, name='harvest_list'),
     path('harvests/new/', views.harvest_create, name='harvest_create'),
     path('harvests/<int:pk>/register-inventory/', views.harvest_register_inventory, name='harvest_inventory_register'),

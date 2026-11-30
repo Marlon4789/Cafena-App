@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h2 class="h5 mb-4">{{ title }}</h2>
+        {% if not has_farms %}
+            <div class="alert alert-warning" role="alert">
+                Primero registra una finca para poder crear lotes.
+                <a class="alert-link" href="{% url 'farm_create' %}">Crear finca</a>
+            </div>
+            <a class="btn btn-secondary" href="{% url 'lot_list' %}">Volver</a>
+        {% else %}
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="btn btn-primary btn-icon-text" type="submit"><i class="bi bi-save me-1"></i>Guardar</button>
+                <a class="btn btn-secondary" href="{% url 'lot_list' %}">Cancelar</a>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

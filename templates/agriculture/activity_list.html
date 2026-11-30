@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 mb-0">Actividades</h1>
+        <p class="text-muted mb-0">Las labores realizadas en cada ciclo de cultivo.</p>
+    </div>
+    <a class="btn btn-primary btn-icon-text" href="{% url 'activity_create' %}"><i class="bi bi-plus-lg me-1"></i>Nueva actividad</a>
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Fecha</th>
+                    <th>Actividad</th>
+                    <th>Ciclo</th>
+                    <th>Lote</th>
+                    <th>Finca</th>
+                    <th>Observaciones</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for activity in activities %}
+                    <tr>
+                        <td>{{ activity.performed_on }}</td>
+                        <td>{{ activity.get_activity_type_display }}</td>
+                        <td>{{ activity.crop_cycle.get_cycle_type_display }} · {{ activity.crop_cycle.start_date }}</td>
+                        <td>{{ activity.crop_cycle.lot.code }}</td>
+                        <td>{{ activity.crop_cycle.lot.farm.name }}</td>
+                        <td>{{ activity.notes|default:"—"|truncatechars:50 }}</td>
+                        <td class="table-actions">
+                            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{% url 'activity_edit' activity.pk %}" title="Editar">
+                                <i class="bi bi-pencil-fill"></i>
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted">Aún no has registrado actividades.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
