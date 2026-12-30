@@ -2,7 +2,6 @@ import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.admin.views.decorators import staff_member_required
 from django.db import transaction
 from django.db.models import F, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
@@ -41,6 +40,7 @@ from agriculture.traceability import trace_sale_item
 from inventory.models import InventoryMovement
 from products.models import Product
 from sales.models import SaleItem
+from kaboha_finance.decorators import staff_required
 
 
 @login_required
@@ -162,7 +162,7 @@ def activity_list(request):
     return render(request, 'agriculture/activity_list.html', {'activities': activities})
 
 
-def _activity_detail_context(activity, *, input_form=None, labor_form=None):
+def _activity_detail_context(activity, *, input_form=None, labor_form=None, can_record_input=True):
     input_form = input_form or ActivityInputForm(initial={'operation_key': uuid.uuid4()})
     labor_form = labor_form or ActivityLaborForm(initial={'operation_key': uuid.uuid4()})
     inputs = list(activity.inputs.all())
@@ -176,6 +176,7 @@ def _activity_detail_context(activity, *, input_form=None, labor_form=None):
         'input_form': input_form,
         'labor_form': labor_form,
         'has_input_products': input_form.fields['product'].queryset.exists(),
+        'can_record_input': can_record_input,
     }
 
 
@@ -197,10 +198,14 @@ def _get_activity_for_user(pk, user):
 @login_required
 def activity_detail(request, pk):
     activity = _get_activity_for_user(pk, request.user)
-    return render(request, 'agriculture/activity_detail.html', _activity_detail_context(activity))
+    return render(
+        request,
+        'agriculture/activity_detail.html',
+        _activity_detail_context(activity, can_record_input=request.user.is_staff),
+    )
 
 
-@login_required
+@staff_required
 @require_POST
 def activity_input_create(request, pk):
     activity = _get_activity_for_user(pk, request.user)
@@ -234,6 +239,7 @@ def activity_input_create(request, pk):
             activity,
             input_form=form,
             labor_form=ActivityLaborForm(initial={'operation_key': uuid.uuid4()}),
+            can_record_input=True,
         ),
     )
 
@@ -407,7 +413,7 @@ def _production_batch_context(batch):
     }
 
 
-@staff_member_required
+@staff_required
 def production_batch_list(request):
     batches = ProductionBatch.objects.select_related('created_by').prefetch_related(
         Prefetch(
@@ -436,7 +442,7 @@ def production_batch_list(request):
     return render(request, 'agriculture/production_batch_list.html', {'batches': batches})
 
 
-@staff_member_required
+@staff_required
 def production_batch_create(request):
     existing = None
     if request.method == 'POST':
@@ -487,7 +493,7 @@ def production_batch_create(request):
     })
 
 
-@staff_member_required
+@staff_required
 def production_batch_detail(request, pk):
     batch = get_object_or_404(
         ProductionBatch.objects.select_related('created_by').prefetch_related('quality_assessments'),
@@ -496,7 +502,7 @@ def production_batch_detail(request, pk):
     return render(request, 'agriculture/production_batch_detail.html', _production_batch_context(batch))
 
 
-@staff_member_required
+@staff_required
 def quality_assessment_create(request, pk):
     batch = get_object_or_404(ProductionBatch, pk=pk)
     if request.method == 'POST':

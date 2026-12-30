@@ -8,13 +8,16 @@ from .models import Sale
 from .forms import SaleCreateForm, SaleForm, SaleItemFormSet
 from .services import SalesOperationError, SalesService
 from inventory.services import InventoryOperationError
+from kaboha_finance.decorators import staff_required
 
 
+@staff_required
 def sale_list(request):
     sales = Sale.objects.order_by('-sale_date')
     return render(request, 'sales/list.html', {'sales': sales})
 
 
+@staff_required
 def sale_create(request):
     sale = Sale()
     if request.method == 'POST':
@@ -49,6 +52,7 @@ def sale_create(request):
     return render(request, 'sales/form.html', {'form': form, 'formset': formset, 'title': 'Nueva venta'})
 
 
+@staff_required
 def sale_edit(request, pk):
     sale = get_object_or_404(Sale, pk=pk)
     if sale.has_inventory_movements():
@@ -67,6 +71,7 @@ def sale_edit(request, pk):
     return render(request, 'sales/form.html', {'form': form, 'formset': formset, 'title': 'Editar venta'})
 
 
+@staff_required
 def sale_delete(request, pk):
     sale = get_object_or_404(Sale, pk=pk)
     if sale.has_inventory_movements():

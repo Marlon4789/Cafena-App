@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -9,6 +10,10 @@ from .models import Sale, SaleItem
 
 
 class SalesTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='sales-staff', password='test-password', is_staff=True)
+        self.client.force_login(user)
+
     def test_sale_calculation_and_metrics(self):
         product = Product.objects.create(
             name='Café Prueba',

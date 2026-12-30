@@ -12,6 +12,7 @@ from django.http import HttpResponse
 import csv
 from django.shortcuts import get_object_or_404
 from io import BytesIO
+from kaboha_finance.decorators import staff_required
 
 
 def format_cop(value):
@@ -75,6 +76,7 @@ def reconcile_monthly_summaries(today):
         sync_monthly_summary(year, month)
 
 
+@staff_required
 def home(request):
     today = timezone.localdate()
     # Spanish month names for display
@@ -230,6 +232,7 @@ def home(request):
     return render(request, 'dashboard/home.html', context)
 
 
+@staff_required
 def export_month_csv(request, year, month):
     # Export sale items for the given month as CSV
     qs = SaleItem.objects.filter(sale__sale_date__year=year, sale__sale_date__month=month).select_related('product', 'sale')
@@ -249,6 +252,7 @@ def export_month_csv(request, year, month):
     return response
 
 
+@staff_required
 def export_month_xlsx(request, year, month):
     # Lazy import to avoid hard dependency at import time
     try:

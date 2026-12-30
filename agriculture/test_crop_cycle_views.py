@@ -43,7 +43,7 @@ class CropCycleViewTests(TestCase):
         ):
             with self.subTest(url=url):
                 self.assertRedirects(
-                    self.client.get(url), f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False,
+                    self.client.get(url), f"{reverse('login')}?next={url}", fetch_redirect_response=False,
                 )
 
     def test_user_lists_only_own_cycles_with_their_state(self):
@@ -164,4 +164,4 @@ class CropCycleViewTests(TestCase):
         self.assertContains(self.client.get(reverse('crop_cycle_list')), f'href="{reverse("crop_cycle_list")}">Ciclos<')
 
         self.client.logout()
-        self.assertNotContains(self.client.get(reverse('dashboard_home')), f'href="{reverse("crop_cycle_list")}"')
+        self.assertNotContains(self.client.get(reverse('login')), f'href="{reverse("crop_cycle_list")}"')

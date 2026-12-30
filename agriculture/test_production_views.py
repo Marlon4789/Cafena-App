@@ -65,7 +65,7 @@ class ProductionViewsTests(TestCase):
         response = self.client.get(reverse('production_batch_list'))
 
         self.assertEqual(response.status_code, 302)
-        self.assertIn('/admin/login/', response.url)
+        self.assertIn(reverse('login'), response.url)
 
     def test_staff_can_register_transformation_and_replay_code_without_duplicate_movements(self):
         self.client.force_login(self.user)

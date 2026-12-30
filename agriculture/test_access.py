@@ -32,7 +32,7 @@ class HarvestAccessTests(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertRedirects(
-                    response, f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False,
+                    response, f"{reverse('login')}?next={url}", fetch_redirect_response=False,
                 )
 
     def test_owner_can_see_own_harvests(self):

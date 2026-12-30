@@ -4,13 +4,16 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from .models import Product
 from .forms import ProductForm
+from kaboha_finance.decorators import staff_required
 
 
+@staff_required
 def product_list(request):
     products = Product.objects.order_by('-created_at')
     return render(request, 'products/list.html', {'products': products})
 
 
+@staff_required
 def product_create(request):
     if request.method == 'POST':
         form = ProductForm(request.POST)
@@ -22,6 +25,7 @@ def product_create(request):
     return render(request, 'products/form.html', {'form': form, 'title': 'Nuevo producto'})
 
 
+@staff_required
 def product_edit(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST':
@@ -34,6 +38,7 @@ def product_edit(request, pk):
     return render(request, 'products/form.html', {'form': form, 'title': 'Editar producto'})
 
 
+@staff_required
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST':

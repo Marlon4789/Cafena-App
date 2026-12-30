@@ -36,7 +36,7 @@ class LotViewTests(TestCase):
         for url in (reverse('lot_list'), reverse('lot_create'), reverse('lot_edit', args=[self.lot.pk])):
             with self.subTest(url=url):
                 self.assertRedirects(
-                    self.client.get(url), f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False,
+                    self.client.get(url), f"{reverse('login')}?next={url}", fetch_redirect_response=False,
                 )
 
     def test_user_lists_only_lots_of_own_farms(self):
@@ -129,4 +129,4 @@ class LotViewTests(TestCase):
         self.assertContains(self.client.get(reverse('lot_list')), f'href="{reverse("lot_list")}">Lotes<')
 
         self.client.logout()
-        self.assertNotContains(self.client.get(reverse('dashboard_home')), f'href="{reverse("lot_list")}"')
+        self.assertNotContains(self.client.get(reverse('login')), f'href="{reverse("lot_list")}"')

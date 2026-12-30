@@ -58,3 +58,4 @@ python manage.py runserver
 - `infoLocal/TODO.md`
 - `infoLocal/CHANGELOG.md`
 - `infoLocal/BUSINESS_RULES.md`
+- `infoLocal/SECURITY_PILOT.md`

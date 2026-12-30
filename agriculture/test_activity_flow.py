@@ -14,7 +14,7 @@ from products.models import Product
 class ActivityFlowViewTests(TestCase):
     def setUp(self):
         User = get_user_model()
-        self.owner = User.objects.create_user(username='activity-owner', password='test-password')
+        self.owner = User.objects.create_user(username='activity-owner', password='test-password', is_staff=True)
         self.other = User.objects.create_user(username='activity-other', password='test-password')
         farm = Farm.objects.create(owner=self.owner, name='Finca flujo')
         lot = Lot.objects.create(farm=farm, code='F-01', name='Lote flujo', area_ha=Decimal('1.0000'))
@@ -93,7 +93,7 @@ class ActivityFlowViewTests(TestCase):
             url = reverse(name, args=[self.activity.pk])
             response = getattr(self.client, method)(url)
             self.assertEqual(response.status_code, 302)
-            self.assertIn(reverse('admin:login'), response.url)
+            self.assertIn(reverse('login'), response.url)
 
     def test_input_post_uses_integrated_consumption_and_is_idempotent(self):
         detail = self.client.get(reverse('activity_detail', args=[self.activity.pk]))

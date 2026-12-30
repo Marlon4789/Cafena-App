@@ -15,6 +15,10 @@ from .models import Product
 
 
 class ProductTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='product-staff', password='test-password', is_staff=True)
+        self.client.force_login(user)
+
     def test_product_profit_and_margin(self):
         product = Product.objects.create(
             name='Blend Test',
@@ -183,6 +187,10 @@ class ProductCatalogTests(TestCase):
 
 
 class ProductFinancialDisplayTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='product-finance-staff', password='test-password', is_staff=True)
+        self.client.force_login(user)
+
     def make_product(self, *, sale_price, production_cost):
         return Product.objects.create(
             name='Producto para margen',
@@ -299,6 +307,10 @@ class ProductSellabilityTests(TestCase):
 
 
 class ProductDeletionTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='product-delete-staff', password='test-password', is_staff=True)
+        self.client.force_login(user)
+
     def make_sellable_product(self):
         return Product.objects.create(
             name='Café con historial',

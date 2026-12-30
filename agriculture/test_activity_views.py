@@ -46,7 +46,7 @@ class ActivityViewTests(TestCase):
         ):
             with self.subTest(url=url):
                 self.assertRedirects(
-                    self.client.get(url), f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False,
+                    self.client.get(url), f"{reverse('login')}?next={url}", fetch_redirect_response=False,
                 )
 
     def test_user_lists_only_own_activities(self):
@@ -142,4 +142,4 @@ class ActivityViewTests(TestCase):
         self.assertContains(self.client.get(reverse('activity_list')), f'href="{reverse("activity_list")}">Actividades<')
 
         self.client.logout()
-        self.assertNotContains(self.client.get(reverse('dashboard_home')), f'href="{reverse("activity_list")}"')
+        self.assertNotContains(self.client.get(reverse('login')), f'href="{reverse("activity_list")}"')

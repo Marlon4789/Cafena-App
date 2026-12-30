@@ -117,18 +117,22 @@
         <section class="card shadow-sm" aria-labelledby="input-form-title">
             <div class="card-body">
                 <h2 id="input-form-title" class="h5 mb-3">Registrar insumo</h2>
-                {% if not has_input_products %}
-                    <div class="alert alert-warning" role="alert">No hay insumos activos e inventariables disponibles para registrar.</div>
+                {% if not can_record_input %}
+                    <div class="alert alert-secondary" role="status">El registro de consumos agrícolas está reservado al personal autorizado porque afecta el inventario operativo.</div>
+                {% else %}
+                    {% if not has_input_products %}
+                        <div class="alert alert-warning" role="alert">No hay insumos activos e inventariables disponibles para registrar.</div>
+                    {% endif %}
+                    <form method="post" action="{% url 'activity_input_create' activity.pk %}" novalidate>
+                        {% csrf_token %}
+                        {{ input_form.operation_key }}
+                        {{ input_form.non_field_errors }}
+                        {% for field in input_form.visible_fields %}
+                            {% include 'components/_form_field.html' with field=field %}
+                        {% endfor %}
+                        {% include 'components/_form_actions.html' with submit_label='Registrar insumo' submit_icon='bi-box-arrow-in-down' %}
+                    </form>
                 {% endif %}
-                <form method="post" action="{% url 'activity_input_create' activity.pk %}" novalidate>
-                    {% csrf_token %}
-                    {{ input_form.operation_key }}
-                    {{ input_form.non_field_errors }}
-                    {% for field in input_form.visible_fields %}
-                        {% include 'components/_form_field.html' with field=field %}
-                    {% endfor %}
-                    {% include 'components/_form_actions.html' with submit_label='Registrar insumo' submit_icon='bi-box-arrow-in-down' %}
-                </form>
             </div>
         </section>
     </div>

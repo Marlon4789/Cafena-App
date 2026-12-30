@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from django.core.exceptions import ValidationError
+from django.contrib.auth import get_user_model
 from django.db.models.deletion import ProtectedError
 from django.test import TestCase
 from django.urls import reverse
@@ -243,6 +244,8 @@ class SalesServiceTests(TestCase):
 
 class SalesWebIntegrationTests(TestCase):
     def setUp(self):
+        user = get_user_model().objects.create_user(username='sales-web-staff', password='test-password', is_staff=True)
+        self.client.force_login(user)
         self.product = Product.objects.create(
             name='Café web', item_type=Product.ItemType.COFFEE,
             coffee_stage=Product.CoffeeStage.GROUND, base_unit=Product.BaseUnit.G,

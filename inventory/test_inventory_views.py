@@ -46,12 +46,12 @@ class InventoryFlowViewTests(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 302)
-                self.assertIn(reverse('admin:login'), response.url)
+                self.assertIn(reverse('login'), response.url)
 
         self.client.logout()
         response = self.client.get(reverse('inventory_list'))
         self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse('admin:login'), response.url)
+        self.assertIn(reverse('login'), response.url)
 
     def test_list_shows_operational_stock_and_movements(self):
         InventoryService.record_incoming(

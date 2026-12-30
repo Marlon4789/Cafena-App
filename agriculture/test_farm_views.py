@@ -23,7 +23,7 @@ class FarmViewTests(TestCase):
         for url in (reverse('farm_list'), reverse('farm_create'), reverse('farm_edit', args=[self.farm.pk])):
             with self.subTest(url=url):
                 self.assertRedirects(
-                    self.client.get(url), f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False,
+                    self.client.get(url), f"{reverse('login')}?next={url}", fetch_redirect_response=False,
                 )
 
     def test_user_lists_only_own_farms(self):
@@ -94,4 +94,4 @@ class FarmViewTests(TestCase):
         self.assertContains(self.client.get(reverse('farm_list')), f'href="{reverse("farm_list")}">Fincas<')
 
         self.client.logout()
-        self.assertNotContains(self.client.get(reverse('dashboard_home')), f'href="{reverse("farm_list")}"')
+        self.assertNotContains(self.client.get(reverse('login')), f'href="{reverse("farm_list")}"')

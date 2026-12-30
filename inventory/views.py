@@ -1,13 +1,13 @@
 import uuid
 
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import redirect, render
 
 from inventory.forms import InventoryAdjustmentForm, InventoryFilterForm, PurchaseReceiptForm
 from inventory.models import InventoryEntry, InventoryMovement
 from inventory.purchases import PurchaseReceiptError, receive_purchase
 from inventory.services import InventoryOperationError, InventoryService
+from kaboha_finance.decorators import staff_required
 from products.models import Product
 
 
@@ -21,7 +21,7 @@ def _stock_rows():
     return rows
 
 
-@staff_member_required
+@staff_required
 def inventory_list(request):
     filter_form = InventoryFilterForm(request.GET or None)
     movements = InventoryMovement.objects.select_related(
@@ -49,7 +49,7 @@ def _render_purchase_form(request, form):
     })
 
 
-@staff_member_required
+@staff_required
 def purchase_create(request):
     if request.method == 'POST':
         form = PurchaseReceiptForm(request.POST)
@@ -87,7 +87,7 @@ def _render_adjustment_form(request, form):
     })
 
 
-@staff_member_required
+@staff_required
 def adjustment_create(request):
     if request.method == 'POST':
         form = InventoryAdjustmentForm(request.POST)

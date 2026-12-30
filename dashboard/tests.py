@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.contrib.auth import get_user_model
 from products.models import Product
 from sales.models import Sale, SaleItem
 from expenses.models import Expense, ExpenseCategory
@@ -12,6 +13,10 @@ from .models import MonthlySummary
 
 
 class DashboardTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user(username='dashboard-staff', password='test-password', is_staff=True)
+        self.client.force_login(user)
+
     def make_product(self, name):
         return Product.objects.create(
             name=name,

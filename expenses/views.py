@@ -2,13 +2,16 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from .models import Expense
 from .forms import ExpenseForm
+from kaboha_finance.decorators import staff_required
 
 
+@staff_required
 def expense_list(request):
     expenses = Expense.objects.order_by('-date')
     return render(request, 'expenses/list.html', {'expenses': expenses})
 
 
+@staff_required
 def expense_create(request):
     if request.method == 'POST':
         form = ExpenseForm(request.POST)
@@ -20,6 +23,7 @@ def expense_create(request):
     return render(request, 'expenses/form.html', {'form': form, 'title': 'Nuevo gasto'})
 
 
+@staff_required
 def expense_edit(request, pk):
     expense = get_object_or_404(Expense, pk=pk)
     if request.method == 'POST':
@@ -32,6 +36,7 @@ def expense_edit(request, pk):
     return render(request, 'expenses/form.html', {'form': form, 'title': 'Editar gasto'})
 
 
+@staff_required
 def expense_delete(request, pk):
     expense = get_object_or_404(Expense, pk=pk)
     if request.method == 'POST':
