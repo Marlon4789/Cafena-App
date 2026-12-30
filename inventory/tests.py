@@ -30,6 +30,13 @@ from inventory.services import InventoryService
 
 
 class InventoryTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user(
+            username='inventory-staff', password='test-password', is_staff=True,
+        )
+        self.client.force_login(self.staff)
+
     def test_inventory_list_page_status_code(self):
         response = self.client.get(reverse('inventory_list'))
         self.assertEqual(response.status_code, 200)

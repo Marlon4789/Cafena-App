@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Registrar ajuste · Inventario · Cafena{% endblock %}
+
+{% block content %}
+{% url 'inventory_list' as inventory_url %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-8">
+        <section class="card shadow-sm" aria-labelledby="adjustment-title">
+            <div class="card-body">
+                <h1 id="adjustment-title" class="h4 mb-2">Registrar ajuste de inventario</h1>
+                <p class="text-muted">Los ajustes son movimientos auditables. El ajuste negativo consume capas FIFO y conserva sus costos.</p>
+                {% if not has_products %}<div class="alert alert-warning" role="alert">No hay productos activos con control de inventario.</div>{% endif %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form.operation_key }}
+                    {{ form.non_field_errors }}
+                    {% for field in form.visible_fields %}{% include 'components/_form_field.html' with field=field %}{% endfor %}
+                    {% include 'components/_form_actions.html' with submit_label='Registrar ajuste' submit_icon='bi-sliders' cancel_url=inventory_url cancel_label='Cancelar' %}
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

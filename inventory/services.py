@@ -242,6 +242,7 @@ class InventoryService:
         created_by=None,
         context=None,
         source_layers=None,
+        operation_key=None,
     ):
         """Consume layers atomically, writing one immutable row per source layer.
 
@@ -258,6 +259,9 @@ class InventoryService:
         if movement_type in InventoryMovement.ADJUSTMENT_TYPES and not (reason or '').strip():
             raise InventoryOperationError('Los ajustes requieren un motivo.')
         context_values = cls._context_values(context, cls.OUTGOING_CONTEXTS[movement_type])
+        operation_key = None if operation_key in (None, '') else str(operation_key).strip()
+        if operation_key and len(operation_key) > InventoryMovement._meta.get_field('operation_key').max_length - 12:
+            raise InventoryOperationError('La clave de operación es demasiado larga para sus movimientos derivados.')
 
         layers = list(cls._available_layers_for_product(product))
         if source_layers is not None:
@@ -269,7 +273,7 @@ class InventoryService:
         remaining = quantity
         created = []
         happened_at = occurred_at or timezone.now()
-        for layer in layers:
+        for position, layer in enumerate(layers):
             if remaining <= 0:
                 break
             consumed = min(layer.available_quantity, remaining)
@@ -283,12 +287,14 @@ class InventoryService:
                 reason=reason,
                 notes=notes,
                 created_by=created_by,
+                operation_key=f'{operation_key}:{position}' if operation_key else None,
                 **context_values,
             ))
             remaining -= consumed
         return created
 
     @classmethod
+    @transaction.atomic
     def record_adjustment(
         cls,
         product,
@@ -300,14 +306,45 @@ class InventoryService:
         unit_cost=None,
         notes='',
         created_by=None,
+        operation_key=None,
+        return_created=False,
     ):
         """Append a positive adjustment or consume FIFO layers for a negative one."""
         if movement_type not in InventoryMovement.ADJUSTMENT_TYPES:
             raise InventoryOperationError('El ajuste debe ser ADJUSTMENT_IN o ADJUSTMENT_OUT.')
         if not (reason or '').strip():
             raise InventoryOperationError('Los ajustes requieren un motivo.')
+        product = cls._get_product(product, lock=True)
+        operation_key = None if operation_key in (None, '') else str(operation_key).strip()
+        if operation_key and len(operation_key) > InventoryMovement._meta.get_field('operation_key').max_length - 12:
+            raise InventoryOperationError('La clave de operación es demasiado larga para sus movimientos derivados.')
+        reason = reason.strip()
+        notes = notes or ''
+        quantity = cls._decimal_value(quantity, 'quantity', 'La cantidad')
+        unit_cost = None if unit_cost is None else cls._decimal_value(unit_cost, 'unit_cost', 'El costo unitario')
+
+        if operation_key:
+            existing = list(InventoryMovement.objects.filter(
+                Q(operation_key=operation_key) | Q(operation_key__startswith=f'{operation_key}:'),
+            ).order_by('pk'))
+            if existing:
+                if cls._matches_adjustment(
+                    existing,
+                    product=product,
+                    quantity=quantity,
+                    movement_type=movement_type,
+                    unit_cost=unit_cost,
+                    reason=reason,
+                    notes=notes,
+                ):
+                    result = existing[0] if movement_type == InventoryMovement.MovementType.ADJUSTMENT_IN else existing
+                    return (result, False) if return_created else result
+                raise InventoryOperationError(
+                    f'La clave de operación {operation_key!r} ya representa un ajuste diferente.',
+                )
+
         if movement_type == InventoryMovement.MovementType.ADJUSTMENT_IN:
-            return cls.record_incoming(
+            result = cls.record_incoming(
                 product,
                 quantity,
                 movement_type=movement_type,
@@ -316,15 +353,37 @@ class InventoryService:
                 reason=reason,
                 notes=notes,
                 created_by=created_by,
+                operation_key=operation_key,
             )
-        if unit_cost is not None:
+        elif unit_cost is not None:
             raise InventoryOperationError('El costo del ajuste negativo se hereda de sus capas FIFO.')
-        return cls.consume(
-            product,
-            quantity,
-            movement_type=movement_type,
-            occurred_at=occurred_at,
-            reason=reason,
-            notes=notes,
-            created_by=created_by,
-        )
+        else:
+            result = cls.consume(
+                product,
+                quantity,
+                movement_type=movement_type,
+                occurred_at=occurred_at,
+                reason=reason,
+                notes=notes,
+                created_by=created_by,
+                operation_key=operation_key,
+            )
+        return (result, True) if return_created else result
+
+    @staticmethod
+    def _matches_adjustment(rows, *, product, quantity, movement_type, unit_cost, reason, notes):
+        if not rows or any(
+            row.product_id != product.pk
+            or row.movement_type != movement_type
+            or row.reason != reason
+            or row.notes != notes
+            for row in rows
+        ):
+            return False
+        if sum((row.quantity for row in rows), ZERO_QUANTITY) != quantity:
+            return False
+        if movement_type == InventoryMovement.MovementType.ADJUSTMENT_IN:
+            return len(rows) == 1 and (
+                rows[0].unit_cost is None if unit_cost is None else rows[0].unit_cost == unit_cost
+            )
+        return True

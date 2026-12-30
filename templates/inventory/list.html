@@ -1,55 +1,100 @@
 {% extends 'base.html' %}
 {% load finance_filters %}
 
+{% block title %}Inventario operativo · Cafena{% endblock %}
+
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Inventario operativo</h1>
-        <p class="text-muted">Stock calculado exclusivamente desde el libro mayor de movimientos.</p>
-    </div>
+{% url 'inventory_purchase_create' as purchase_url %}
+{% url 'inventory_adjustment_create' as adjustment_url %}
+{% include 'components/_page_header.html' with page_title='Inventario operativo' page_description='Existencias y movimientos calculados desde el libro mayor operativo.' page_action_url=purchase_url page_action_label='Registrar compra' page_action_icon='bi-box-arrow-in-down' %}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a class="btn btn-outline-primary btn-icon-text" href="{{ adjustment_url }}">
+        <i class="bi bi-sliders me-1" aria-hidden="true"></i>Registrar ajuste
+    </a>
 </div>
-<div class="card shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Producto</th>
-                    <th>Etapa</th>
-                    <th>Stock actual</th>
-                    <th>Unidad base</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in stock_rows %}
-                    <tr>
-                        <td>{{ row.product.name }}</td>
-                        <td>{{ row.product.get_coffee_stage_display|default:'—' }}</td>
-                        <td>{{ row.quantity }}</td>
-                        <td>{{ row.product.get_base_unit_display }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="4" class="text-center">No hay productos con inventario operativo.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-<div class="card shadow-sm mt-4">
+
+<section class="card shadow-sm mb-4" aria-labelledby="stock-title">
     <div class="card-header bg-white">
-        <h2 class="h5 mb-1">Histórico del inventario legado</h2>
-        <p class="text-muted small mb-0">Registros conservados para consulta; no afectan el stock operativo.</p>
+        <h2 id="stock-title" class="h5 mb-1">Existencias actuales</h2>
+        <p class="text-muted small mb-0">El saldo incluye entradas y salidas operativas; el histórico legado no se suma.</p>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th>Fecha</th><th>Bolsas</th><th>Kilos molidos</th><th>Kilos pergamino</th><th>Notas</th></tr></thead>
-            <tbody>
-                {% for entry in historical_entries %}
-                    <tr><td>{{ entry.date }}</td><td>{{ entry.bags_added }}</td><td>{{ entry.kilos_added|floatformat:2 }}</td><td>{{ entry.kilos_pergamino|floatformat:2 }}</td><td>{{ entry.notes|default:'-' }}</td></tr>
-                {% empty %}
-                    <tr><td colspan="5" class="text-center">No hay registros históricos.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    {% if stock_rows %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 cafena-data-table">
+                <caption class="visually-hidden">Existencias actuales por producto</caption>
+                <thead class="table-light"><tr><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Existencia</th><th scope="col">Unidad base</th></tr></thead>
+                <tbody>
+                    {% for row in stock_rows %}
+                        <tr>
+                            <td>{{ row.product.name }}</td>
+                            <td>{{ row.product.get_item_type_display|default:'—' }}</td>
+                            <td>{{ row.quantity }}</td>
+                            <td>{{ row.product.get_base_unit_display|default:'—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-body">{% include 'components/_empty_state.html' with empty_icon='bi-box-seam' empty_title='No hay productos inventariables.' empty_description='Activa el control de inventario en un producto para consultar sus existencias.' %}</div>
+    {% endif %}
+</section>
+
+<section class="card shadow-sm mb-4" aria-labelledby="movements-title">
+    <div class="card-header bg-white">
+        <h2 id="movements-title" class="h5 mb-3">Movimientos operativos</h2>
+        <form method="get" class="row g-2 align-items-end" aria-label="Filtrar movimientos">
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="id_product">Producto</label>
+                {{ filter_form.product }}
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="id_movement_type">Tipo de movimiento</label>
+                {{ filter_form.movement_type }}
+            </div>
+            <div class="col-12 col-md-2"><button class="btn btn-secondary w-100" type="submit">Filtrar</button></div>
+        </form>
     </div>
-</div>
+    {% if movements %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 cafena-data-table">
+                <caption class="visually-hidden">Movimientos de inventario operativo</caption>
+                <thead class="table-light"><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Movimiento</th><th scope="col">Cantidad</th><th scope="col">Costo unitario</th><th scope="col">Referencia</th></tr></thead>
+                <tbody>
+                    {% for movement in movements %}
+                        <tr>
+                            <td>{{ movement.occurred_at|date:'Y-m-d H:i' }}</td>
+                            <td>{{ movement.product.name }}</td>
+                            <td>{{ movement.get_movement_type_display }}</td>
+                            <td>{{ movement.quantity }} {{ movement.product.get_base_unit_display|default:'' }}</td>
+                            <td>{% if movement.unit_cost is None %}<span class="text-muted">Sin costo</span>{% else %}{{ movement.unit_cost|co_currency }}{% endif %}</td>
+                            <td>{% if movement.expense %}Gasto: {{ movement.expense.description|default:'sin descripción' }}{% elif movement.activity_input %}Actividad agrícola{% elif movement.harvest %}Cosecha{% elif movement.production_batch %}Lote de producción{% elif movement.sale_item %}Venta{% else %}{{ movement.reason|default:'—' }}{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-body">{% include 'components/_empty_state.html' with empty_icon='bi-list-check' empty_title='No hay movimientos que mostrar.' empty_description='Las compras y ajustes registrados aparecerán aquí.' %}</div>
+    {% endif %}
+</section>
+
+<section class="card shadow-sm" aria-labelledby="legacy-title">
+    <div class="card-header bg-white">
+        <h2 id="legacy-title" class="h5 mb-1">Histórico del inventario legado</h2>
+        <p class="text-muted small mb-0">Registros conservados para consulta; no afectan las existencias operativas.</p>
+    </div>
+    {% if historical_entries %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <caption class="visually-hidden">Histórico legado del inventario</caption>
+                <thead class="table-light"><tr><th scope="col">Fecha</th><th scope="col">Bolsas</th><th scope="col">Kilos molidos</th><th scope="col">Kilos pergamino</th><th scope="col">Notas</th></tr></thead>
+                <tbody>{% for entry in historical_entries %}<tr><td>{{ entry.date }}</td><td>{{ entry.bags_added }}</td><td>{{ entry.kilos_added|floatformat:2 }}</td><td>{{ entry.kilos_pergamino|floatformat:2 }}</td><td>{{ entry.notes|default:'—' }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="card-body">{% include 'components/_empty_state.html' with empty_icon='bi-archive' empty_title='No hay registros históricos.' %}</div>
+    {% endif %}
+</section>
 {% endblock %}
