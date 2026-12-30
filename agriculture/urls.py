@@ -21,4 +21,8 @@ urlpatterns = [
     path('harvests/', views.harvest_list, name='harvest_list'),
     path('harvests/new/', views.harvest_create, name='harvest_create'),
     path('harvests/<int:pk>/register-inventory/', views.harvest_register_inventory, name='harvest_inventory_register'),
+    path('production-batches/', views.production_batch_list, name='production_batch_list'),
+    path('production-batches/new/', views.production_batch_create, name='production_batch_create'),
+    path('production-batches/<int:pk>/', views.production_batch_detail, name='production_batch_detail'),
+    path('production-batches/<int:pk>/quality/new/', views.quality_assessment_create, name='quality_assessment_create'),
 ]

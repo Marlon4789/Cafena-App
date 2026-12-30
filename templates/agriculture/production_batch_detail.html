@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load finance_filters %}
+
+{% block title %}Lote {{ batch.code }} · Cafena{% endblock %}
+
+{% block content %}
+{% url 'production_batch_list' as list_url %}
+{% url 'quality_assessment_create' batch.pk as quality_url %}
+{% with batch_title='Lote de producción · '|add:batch.code %}
+{% include 'components/_page_header.html' with page_title=batch_title page_description='Consulta transformación, costo derivado, calidad y ventas relacionadas.' page_action_url=quality_url page_action_label='Registrar calidad' page_action_icon='bi-clipboard2-check' %}
+{% endwith %}
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-5">
+        <section class="card shadow-sm h-100" aria-labelledby="batch-summary-title">
+            <div class="card-body">
+                <h2 id="batch-summary-title" class="h5 mb-3">Resumen</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Código</dt><dd class="col-sm-7">{{ batch.code }}</dd>
+                    <dt class="col-sm-5">Proceso</dt><dd class="col-sm-7">{{ batch.get_process_type_display }}</dd>
+                    <dt class="col-sm-5">Inicio</dt><dd class="col-sm-7">{{ batch.started_at|date:'Y-m-d H:i' }}</dd>
+                    <dt class="col-sm-5">Finalización</dt><dd class="col-sm-7">{{ batch.finished_at|date:'Y-m-d H:i'|default:'Abierto' }}</dd>
+                    <dt class="col-sm-5">Observaciones</dt><dd class="col-sm-7 mb-0">{{ batch.notes|default:'—'|linebreaksbr }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="row g-3">
+            {% if cost_complete %}
+                {% include 'components/_metric_card.html' with metric_label='Costo de entradas' metric_value=input_cost|co_currency metric_description='Suma de cantidades consumidas por sus costos FIFO.' metric_icon='bi-calculator' %}
+            {% else %}
+                {% include 'components/_metric_card.html' with metric_label='Costo de entradas' metric_value='No disponible' metric_description='Falta costo en una o más capas FIFO.' metric_icon='bi-calculator' %}
+            {% endif %}
+            {% with output=output_rows|first %}
+                {% if output %}
+                    {% if output.unit_cost is not None %}
+                        {% include 'components/_metric_card.html' with metric_label='Costo unitario de salida' metric_value=output.unit_cost|co_currency metric_description=output.product.name metric_icon='bi-box-seam' metric_variant='highlight' %}
+                    {% else %}
+                        {% include 'components/_metric_card.html' with metric_label='Costo unitario de salida' metric_value='No disponible' metric_description=output.product.name metric_icon='bi-box-seam' %}
+                    {% endif %}
+                {% else %}
+                    {% include 'components/_metric_card.html' with metric_label='Costo unitario de salida' metric_value='Pendiente' metric_description='Aún no hay una entrada de transformación.' metric_icon='bi-box-seam' %}
+                {% endif %}
+            {% endwith %}
+        </div>
+    </div>
+</div>
+{% if not cost_complete %}<div class="alert alert-warning" role="status"><strong>Costeo incompleto.</strong> Una o más capas de entrada no tienen costo registrado; no se inventó un valor.</div>{% endif %}
+
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <section class="card shadow-sm h-100" aria-labelledby="transformation-movements-title">
+            <div class="card-header bg-white"><h2 id="transformation-movements-title" class="h5 mb-0">Movimientos de transformación</h2></div>
+            {% if input_rows or output_rows %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 cafena-data-table">
+                        <caption class="visually-hidden">Entradas y salida del lote de producción</caption>
+                        <thead class="table-light"><tr><th scope="col">Tipo</th><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Costo unitario</th></tr></thead>
+                        <tbody>
+                            {% for row in input_rows %}<tr><td>Entrada consumida</td><td>{{ row.product.name }}</td><td>{{ row.quantity }} {{ row.product.get_base_unit_display }}</td><td>{% if row.unit_cost is None %}Sin costo{% else %}{{ row.unit_cost|co_currency }}{% endif %}</td></tr>{% endfor %}
+                            {% for row in output_rows %}<tr><td>Salida producida</td><td>{{ row.product.name }}</td><td>{{ row.quantity }} {{ row.product.get_base_unit_display }}</td><td>{% if row.unit_cost is None %}Sin costo{% else %}{{ row.unit_cost|co_currency }}{% endif %}</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}<div class="card-body">{% include 'components/_empty_state.html' with empty_icon='bi-list-check' empty_title='Sin movimientos registrados.' empty_description='Este lote todavía no tiene una transformación contabilizada.' %}</div>{% endif %}
+        </section>
+    </div>
+    <div class="col-12 col-xl-5">
+        <section class="card shadow-sm h-100" aria-labelledby="quality-title">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center"><h2 id="quality-title" class="h5 mb-0">Calidad</h2><a class="btn btn-outline-primary btn-sm" href="{{ quality_url }}">Añadir</a></div>
+            {% if quality_assessments %}
+                <div class="table-responsive"><table class="table table-hover align-middle mb-0"><caption class="visually-hidden">Evaluaciones de calidad del lote</caption><thead class="table-light"><tr><th scope="col">Fecha</th><th scope="col">Humedad</th><th scope="col">Defectos</th><th scope="col">Calificación</th></tr></thead><tbody>{% for assessment in quality_assessments %}<tr><td>{{ assessment.assessed_on }}</td><td>{{ assessment.moisture_pct|default:'—' }}{% if assessment.moisture_pct is not None %}%{% endif %}</td><td>{{ assessment.defects_pct|default:'—' }}{% if assessment.defects_pct is not None %}%{% endif %}</td><td>{{ assessment.score|default:'—' }}</td></tr>{% endfor %}</tbody></table></div>
+            {% else %}<div class="card-body">{% include 'components/_empty_state.html' with empty_icon='bi-clipboard2-check' empty_title='Sin evaluaciones.' empty_description='Registra los valores reportados por control de calidad.' empty_action_url=quality_url empty_action_label='Registrar calidad' %}</div>{% endif %}
+        </section>
+    </div>
+</div>
+
+<section class="card shadow-sm mt-3" aria-labelledby="sales-title">
+    <div class="card-header bg-white"><h2 id="sales-title" class="h5 mb-0">Ventas relacionadas y origen</h2></div>
+    {% if sales %}
+        <div class="card-body">
+            {% for item in sales %}
+                <article class="border-bottom pb-3 mb-3">
+                    <h3 class="h6 mb-1">Venta {{ item.sale.pk }} · {{ item.sale.sale_date }} · {{ item.quantity }} × {{ item.product.name }}</h3>
+                    <ul class="small mb-0">
+                        {% for share in item.origin_shares %}
+                            <li>{% if share.is_known %}{{ share.share|floatformat:4 }} del origen: {{ share.farm.name }} / {{ share.lot.code }} / {{ share.crop_cycle }}{% else %}{{ share.share|floatformat:4 }} sin origen agrícola: {{ share.reason }}{% endif %}{% if share.batch_codes %} · Procesos: {{ share.batch_codes|join:', ' }}{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}<div class="card-body">{% include 'components/_empty_state.html' with empty_icon='bi-receipt' empty_title='Sin ventas relacionadas.' empty_description='Cuando una salida de este lote sea vendida, la relación aparecerá aquí.' %}</div>{% endif %}
+</section>
+<a class="btn btn-secondary mt-3" href="{{ list_url }}">Volver a lotes de producción</a>
+{% endblock %}

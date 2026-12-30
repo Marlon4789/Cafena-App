@@ -1,8 +1,16 @@
 from decimal import Decimal
 
 from django import forms
+from django.core.exceptions import ValidationError
 
-from agriculture.models import AgriculturalActivity, CropCycle, Farm, Lot
+from agriculture.models import (
+    AgriculturalActivity,
+    CropCycle,
+    Farm,
+    Lot,
+    ProductionBatch,
+    QualityAssessment,
+)
 from products.models import Product
 
 
@@ -180,3 +188,102 @@ class HarvestInventoryForm(forms.Form):
         help_text='Se convertirá explícitamente a gramos para el inventario.',
         widget=forms.NumberInput(attrs={'min': '0.001', 'step': '0.001'}),
     )
+
+
+class ProductionBatchForm(forms.ModelForm):
+    output_product = forms.ModelChoiceField(
+        queryset=Product.objects.none(),
+        label='Producto de salida',
+        empty_label='Selecciona café de salida',
+    )
+    output_quantity = forms.DecimalField(
+        label='Cantidad de salida (g)',
+        max_digits=15,
+        decimal_places=3,
+        min_value=Decimal('0.001'),
+        widget=forms.NumberInput(attrs={'min': '0.001', 'step': '0.001'}),
+    )
+
+    class Meta:
+        model = ProductionBatch
+        fields = ['code', 'process_type', 'started_at', 'finished_at', 'notes']
+        help_texts = {
+            'code': 'Identificador único del lote. También evita publicar dos veces la misma transformación.',
+            'finished_at': 'Opcional mientras el proceso siga abierto.',
+        }
+        widgets = {
+            'started_at': forms.DateTimeInput(
+                format='%Y-%m-%dT%H:%M', attrs={'type': 'datetime-local'},
+            ),
+            'finished_at': forms.DateTimeInput(
+                format='%Y-%m-%dT%H:%M', attrs={'type': 'datetime-local'},
+            ),
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['started_at'].input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S%z']
+        self.fields['finished_at'].input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S%z']
+        self.fields['output_product'].queryset = Product.objects.filter(
+            item_type=Product.ItemType.COFFEE,
+            base_unit=Product.BaseUnit.G,
+            is_stock_tracked=True,
+            active=True,
+        ).order_by('name')
+
+
+class ProductionInputLineForm(forms.Form):
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.none(),
+        label='Producto de entrada',
+        empty_label='Selecciona café de entrada',
+    )
+    quantity = forms.DecimalField(
+        label='Cantidad (g)',
+        max_digits=15,
+        decimal_places=3,
+        min_value=Decimal('0.001'),
+        widget=forms.NumberInput(attrs={'min': '0.001', 'step': '0.001'}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['product'].queryset = Product.objects.filter(
+            item_type=Product.ItemType.COFFEE,
+            base_unit=Product.BaseUnit.G,
+            is_stock_tracked=True,
+            active=True,
+        ).order_by('name')
+
+
+class BaseProductionInputFormSet(forms.BaseFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        if not any(form.cleaned_data.get('product') for form in self.forms):
+            raise ValidationError('Indica al menos un producto de entrada.')
+
+
+ProductionInputFormSet = forms.formset_factory(
+    ProductionInputLineForm,
+    formset=BaseProductionInputFormSet,
+    extra=1,
+    max_num=20,
+    validate_max=True,
+)
+
+
+class QualityAssessmentForm(forms.ModelForm):
+    class Meta:
+        model = QualityAssessment
+        fields = ['assessed_on', 'factor', 'moisture_pct', 'defects_pct', 'broca_pct', 'score', 'notes']
+        help_texts = {
+            'factor': 'Se registra como fue reportado; Cafena aún no define su unidad o escala.',
+            'score': 'Se registra como fue reportada; no se calcula automáticamente.',
+        }
+        widgets = {
+            'assessed_on': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }

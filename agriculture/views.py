@@ -2,6 +2,8 @@ import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db import transaction
 from django.db.models import F, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -11,9 +13,19 @@ from django.views.decorators.http import require_POST
 from agriculture.forms import (
     ActivityInputForm, ActivityLaborForm, AgriculturalActivityForm, CropCycleForm, FarmForm,
     HarvestCreateForm, HarvestInventoryForm, LotForm,
+    ProductionBatchForm, ProductionInputFormSet, QualityAssessmentForm,
 )
 from agriculture.costing import activity_cost, activity_input_cost
-from agriculture.models import ActivityInput, AgriculturalActivity, CropCycle, Farm, Harvest, Lot
+from agriculture.models import (
+    ActivityInput,
+    AgriculturalActivity,
+    CropCycle,
+    Farm,
+    Harvest,
+    Lot,
+    ProductionBatch,
+    QualityAssessment,
+)
 from agriculture.services import (
     ActivityInputError,
     ActivityLaborError,
@@ -21,8 +33,14 @@ from agriculture.services import (
     HarvestRegistrationError,
     record_activity_input,
     record_activity_labor,
+    BatchTransformationError,
+    register_batch_transformation,
     register_harvest_inventory,
 )
+from agriculture.traceability import trace_sale_item
+from inventory.models import InventoryMovement
+from products.models import Product
+from sales.models import SaleItem
 
 
 @login_required
@@ -354,3 +372,141 @@ def harvest_register_inventory(request, pk):
         'form': form,
         'has_cherry_products': form.fields['product'].queryset.exists(),
     })
+
+
+def _production_batch_context(batch):
+    movement_rows = list(batch.inventory_movements.select_related('product', 'source_movement').order_by('pk'))
+    input_rows = [
+        row for row in movement_rows
+        if row.movement_type == InventoryMovement.MovementType.TRANSFORMATION_OUT
+    ]
+    output_rows = [
+        row for row in movement_rows
+        if row.movement_type == InventoryMovement.MovementType.TRANSFORMATION_IN
+    ]
+    input_cost = sum(
+        (row.quantity * row.unit_cost for row in input_rows if row.unit_cost is not None),
+        0,
+    )
+    cost_complete = bool(input_rows) and all(row.unit_cost is not None for row in input_rows)
+    sales = list(
+        SaleItem.objects.filter(
+            inventory_movements__source_movement__production_batch=batch,
+        ).select_related('sale', 'product').distinct().order_by('-sale__sale_date', '-pk')
+    )
+    for sale_item in sales:
+        sale_item.origin_shares = trace_sale_item(sale_item)
+    return {
+        'batch': batch,
+        'input_rows': input_rows,
+        'output_rows': output_rows,
+        'input_cost': input_cost,
+        'cost_complete': cost_complete,
+        'quality_assessments': batch.quality_assessments.all(),
+        'sales': sales,
+    }
+
+
+@staff_member_required
+def production_batch_list(request):
+    batches = ProductionBatch.objects.select_related('created_by').prefetch_related(
+        Prefetch(
+            'inventory_movements',
+            queryset=InventoryMovement.objects.filter(
+                movement_type__in=(
+                    InventoryMovement.MovementType.TRANSFORMATION_IN,
+                    InventoryMovement.MovementType.TRANSFORMATION_OUT,
+                ),
+            ).select_related('product').order_by('pk'),
+            to_attr='production_movement_rows',
+        ),
+    )
+    for batch in batches:
+        batch.input_rows = [
+            row for row in batch.production_movement_rows
+            if row.movement_type == InventoryMovement.MovementType.TRANSFORMATION_OUT
+        ]
+        batch.output_row = next(
+            (
+                row for row in batch.production_movement_rows
+                if row.movement_type == InventoryMovement.MovementType.TRANSFORMATION_IN
+            ),
+            None,
+        )
+    return render(request, 'agriculture/production_batch_list.html', {'batches': batches})
+
+
+@staff_member_required
+def production_batch_create(request):
+    existing = None
+    if request.method == 'POST':
+        code = (request.POST.get('code') or '').strip()
+        if code:
+            existing = ProductionBatch.objects.filter(code=code).first()
+        if existing and existing.inventory_movements.exists():
+            messages.info(request, 'Este código ya tiene una transformación registrada; no se duplicaron movimientos.')
+            return redirect('production_batch_detail', pk=existing.pk)
+        form = ProductionBatchForm(request.POST, instance=existing)
+        input_formset = ProductionInputFormSet(request.POST, prefix='inputs')
+        if form.is_valid() and input_formset.is_valid():
+            lines = [
+                {
+                    'product': line.cleaned_data['product'],
+                    'quantity': line.cleaned_data['quantity'],
+                }
+                for line in input_formset.forms
+                if line.cleaned_data.get('product')
+            ]
+            try:
+                with transaction.atomic():
+                    batch = form.save(commit=False)
+                    batch.created_by = request.user
+                    batch.save()
+                    register_batch_transformation(
+                        batch,
+                        lines,
+                        form.cleaned_data.get('output_product'),
+                        form.cleaned_data['output_quantity'],
+                        created_by=request.user,
+                    )
+            except BatchTransformationError as exc:
+                form.add_error(None, str(exc))
+            else:
+                messages.success(request, 'Transformación registrada y trazable en inventario.')
+                return redirect('production_batch_detail', pk=batch.pk)
+    else:
+        form = ProductionBatchForm(initial={
+            'started_at': timezone.localtime(),
+            'finished_at': timezone.localtime(),
+        })
+        input_formset = ProductionInputFormSet(prefix='inputs')
+    return render(request, 'agriculture/production_batch_form.html', {
+        'form': form,
+        'input_formset': input_formset,
+        'output_products': form.fields.get('output_product').queryset if 'output_product' in form.fields else Product.objects.none(),
+    })
+
+
+@staff_member_required
+def production_batch_detail(request, pk):
+    batch = get_object_or_404(
+        ProductionBatch.objects.select_related('created_by').prefetch_related('quality_assessments'),
+        pk=pk,
+    )
+    return render(request, 'agriculture/production_batch_detail.html', _production_batch_context(batch))
+
+
+@staff_member_required
+def quality_assessment_create(request, pk):
+    batch = get_object_or_404(ProductionBatch, pk=pk)
+    if request.method == 'POST':
+        form = QualityAssessmentForm(request.POST)
+        if form.is_valid():
+            assessment = form.save(commit=False)
+            assessment.production_batch = batch
+            assessment.save()
+            messages.success(request, 'Evaluación de calidad registrada.')
+            return redirect('production_batch_detail', pk=batch.pk)
+    else:
+        form = QualityAssessmentForm(initial={'assessed_on': timezone.localdate()})
+    return render(request, 'agriculture/quality_assessment_form.html', {'form': form, 'batch': batch})

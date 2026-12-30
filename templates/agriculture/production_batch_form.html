@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Nueva transformación · Cafena{% endblock %}
+
+{% block content %}
+{% include 'components/_page_header.html' with page_title='Nueva transformación' page_description='Registra entradas y salida en gramos; el costo se deriva de las capas FIFO consumidas.' %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="row g-3">
+                <div class="col-12 col-md-6">{% include 'components/_form_field.html' with field=form.code %}</div>
+                <div class="col-12 col-md-6">{% include 'components/_form_field.html' with field=form.process_type %}</div>
+                <div class="col-12 col-md-6">{% include 'components/_form_field.html' with field=form.started_at %}</div>
+                <div class="col-12 col-md-6">{% include 'components/_form_field.html' with field=form.finished_at %}</div>
+                <div class="col-12 col-md-6">{% include 'components/_form_field.html' with field=form.output_product %}</div>
+                <div class="col-12 col-md-6">{% include 'components/_form_field.html' with field=form.output_quantity %}</div>
+                <div class="col-12">{% include 'components/_form_field.html' with field=form.notes %}</div>
+            </div>
+
+            <fieldset class="mt-4">
+                <legend class="h5">Entradas de café</legend>
+                <p class="text-muted small">Todas las cantidades se registran en gramos y se descuentan mediante FIFO.</p>
+                {{ input_formset.management_form }}
+                {% if input_formset.non_form_errors %}<div class="alert alert-danger" role="alert">{{ input_formset.non_form_errors }}</div>{% endif %}
+                {% for line in input_formset %}
+                    <div class="row g-3 align-items-start mb-3">
+                        {% for field in line.visible_fields %}
+                            <div class="col-12 col-md-6">{% include 'components/_form_field.html' with field=field %}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </fieldset>
+            {% url 'production_batch_list' as cancel_url %}
+            {% include 'components/_form_actions.html' with submit_label='Registrar transformación' submit_icon='bi-arrow-repeat' cancel_url=cancel_url %}
+        </form>
+    </div>
+</div>
+{% endblock %}

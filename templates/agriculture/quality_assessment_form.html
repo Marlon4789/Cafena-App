@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}Calidad · {{ batch.code }} · Cafena{% endblock %}
+
+{% block content %}
+{% with batch_description='Lote de producción '|add:batch.code %}
+{% include 'components/_page_header.html' with page_title='Registrar calidad' page_description=batch_description %}
+{% endwith %}
+<div class="card shadow-sm"><div class="card-body">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row g-3">
+            {% for field in form.visible_fields %}<div class="col-12 col-md-6{% if field.name == 'notes' %} col-md-12{% endif %}">{% include 'components/_form_field.html' with field=field %}</div>{% endfor %}
+        </div>
+        {% url 'production_batch_detail' batch.pk as cancel_url %}
+        {% include 'components/_form_actions.html' with submit_label='Guardar evaluación' submit_icon='bi-save' cancel_url=cancel_url %}
+    </form>
+</div></div>
+{% endblock %}
