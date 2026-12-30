@@ -19,6 +19,7 @@
             </thead>
             <tbody>
                 {% for activity in activities %}
+                    {% url 'activity_detail' activity.pk as activity_detail_url %}
                     {% url 'activity_edit' activity.pk as activity_edit_url %}
                     <tr>
                         <td>{{ activity.performed_on }}</td>
@@ -27,7 +28,7 @@
                         <td>{{ activity.crop_cycle.lot.code }}</td>
                         <td>{{ activity.crop_cycle.lot.farm.name }}</td>
                         <td>{{ activity.notes|default:"—"|truncatechars:50 }}</td>
-                        <td>{% include 'components/_table_actions.html' with edit_url=activity_edit_url action_subject=activity.get_activity_type_display %}</td>
+                        <td>{% include 'components/_table_actions.html' with view_url=activity_detail_url edit_url=activity_edit_url action_subject=activity.get_activity_type_display %}</td>
                     </tr>
                 {% empty %}
                     <tr>

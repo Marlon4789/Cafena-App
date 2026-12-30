@@ -1,17 +1,26 @@
+import uuid
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import F
+from django.db.models import F, Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from agriculture.forms import (
-    AgriculturalActivityForm, CropCycleForm, FarmForm, HarvestCreateForm, HarvestInventoryForm, LotForm,
+    ActivityInputForm, ActivityLaborForm, AgriculturalActivityForm, CropCycleForm, FarmForm,
+    HarvestCreateForm, HarvestInventoryForm, LotForm,
 )
-from agriculture.models import AgriculturalActivity, CropCycle, Farm, Harvest, Lot
+from agriculture.costing import activity_cost, activity_input_cost
+from agriculture.models import ActivityInput, AgriculturalActivity, CropCycle, Farm, Harvest, Lot
 from agriculture.services import (
+    ActivityInputError,
+    ActivityLaborError,
     HarvestAlreadyRegisteredError,
     HarvestRegistrationError,
+    record_activity_input,
+    record_activity_labor,
     register_harvest_inventory,
 )
 
@@ -133,6 +142,116 @@ def activity_list(request):
         crop_cycle__lot__farm__owner=request.user,
     ).select_related('crop_cycle', 'crop_cycle__lot', 'crop_cycle__lot__farm')
     return render(request, 'agriculture/activity_list.html', {'activities': activities})
+
+
+def _activity_detail_context(activity, *, input_form=None, labor_form=None):
+    input_form = input_form or ActivityInputForm(initial={'operation_key': uuid.uuid4()})
+    labor_form = labor_form or ActivityLaborForm(initial={'operation_key': uuid.uuid4()})
+    inputs = list(activity.inputs.all())
+    for activity_input in inputs:
+        activity_input.calculated_cost = activity_input_cost(activity_input)
+    return {
+        'activity': activity,
+        'inputs': inputs,
+        'labor_records': activity.labor_records.select_related('performed_by'),
+        'cost_summary': activity_cost(activity),
+        'input_form': input_form,
+        'labor_form': labor_form,
+        'has_input_products': input_form.fields['product'].queryset.exists(),
+    }
+
+
+def _get_activity_for_user(pk, user):
+    return get_object_or_404(
+        AgriculturalActivity.objects.select_related(
+            'crop_cycle', 'crop_cycle__lot', 'crop_cycle__lot__farm',
+        ).prefetch_related(
+            Prefetch(
+                'inputs',
+                queryset=ActivityInput.objects.select_related('product').prefetch_related('inventory_movements'),
+            ),
+        ),
+        pk=pk,
+        crop_cycle__lot__farm__owner=user,
+    )
+
+
+@login_required
+def activity_detail(request, pk):
+    activity = _get_activity_for_user(pk, request.user)
+    return render(request, 'agriculture/activity_detail.html', _activity_detail_context(activity))
+
+
+@login_required
+@require_POST
+def activity_input_create(request, pk):
+    activity = _get_activity_for_user(pk, request.user)
+    form = ActivityInputForm(request.POST)
+    if form.is_valid():
+        try:
+            activity_input, movements = record_activity_input(
+                activity,
+                form.cleaned_data['product'],
+                form.cleaned_data['quantity'],
+                notes=form.cleaned_data['notes'],
+                created_by=request.user,
+                operation_key=form.cleaned_data['operation_key'],
+            )
+        except ActivityInputError as exc:
+            form.add_error(None, str(exc))
+        else:
+            if movements:
+                messages.success(
+                    request,
+                    f'Insumo registrado: {activity_input.quantity} de {activity_input.product.name} '
+                    'se descontaron del inventario.',
+                )
+            else:
+                messages.info(request, 'Este insumo ya había sido registrado; no se volvió a descontar inventario.')
+            return redirect('activity_detail', pk=activity.pk)
+    return render(
+        request,
+        'agriculture/activity_detail.html',
+        _activity_detail_context(
+            activity,
+            input_form=form,
+            labor_form=ActivityLaborForm(initial={'operation_key': uuid.uuid4()}),
+        ),
+    )
+
+
+@login_required
+@require_POST
+def activity_labor_create(request, pk):
+    activity = _get_activity_for_user(pk, request.user)
+    form = ActivityLaborForm(request.POST)
+    if form.is_valid():
+        try:
+            _labor, created = record_activity_labor(
+                activity,
+                worker_name=form.cleaned_data['worker_name'],
+                hours=form.cleaned_data['hours'],
+                hourly_rate=form.cleaned_data['hourly_rate'],
+                notes=form.cleaned_data['notes'],
+                operation_key=form.cleaned_data['operation_key'],
+            )
+        except ActivityLaborError as exc:
+            form.add_error(None, str(exc))
+        else:
+            messages.success(
+                request,
+                'Mano de obra registrada.' if created else 'Esta mano de obra ya había sido registrada.',
+            )
+            return redirect('activity_detail', pk=activity.pk)
+    return render(
+        request,
+        'agriculture/activity_detail.html',
+        _activity_detail_context(
+            activity,
+            input_form=ActivityInputForm(initial={'operation_key': uuid.uuid4()}),
+            labor_form=form,
+        ),
+    )
 
 
 @login_required

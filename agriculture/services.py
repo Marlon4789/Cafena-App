@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from agriculture.models import ActivityInput, AgriculturalActivity, Harvest, ProductionBatch
+from agriculture.models import ActivityInput, ActivityLabor, AgriculturalActivity, Harvest, ProductionBatch
 from inventory.models import InventoryMovement
 from inventory.services import InventoryOperationError, InventoryService
 from products.models import Product
@@ -23,6 +23,18 @@ class HarvestAlreadyRegisteredError(HarvestRegistrationError):
 
 class ActivityInputError(ValueError):
     """Raised when an activity input cannot be recorded against inventory."""
+
+
+class ActivityInputIdempotencyConflictError(ActivityInputError):
+    """Raised when an input key is reused for different data."""
+
+
+class ActivityLaborError(ValueError):
+    """Raised when activity labor cannot be recorded."""
+
+
+class ActivityLaborIdempotencyConflictError(ActivityLaborError):
+    """Raised when a labor key is reused for different data."""
 
 
 class BatchTransformationError(ValueError):
@@ -101,7 +113,16 @@ def register_harvest_inventory(
 
 
 @transaction.atomic
-def record_activity_input(activity, product, quantity, *, notes='', created_by=None, source_layers=None):
+def record_activity_input(
+    activity,
+    product,
+    quantity,
+    *,
+    notes='',
+    created_by=None,
+    source_layers=None,
+    operation_key=None,
+):
     """Record one input and consume its stock in the same transaction.
 
     The ActivityInput holds the declared quantity; the cost is never stored here but
@@ -109,7 +130,7 @@ def record_activity_input(activity, product, quantity, *, notes='', created_by=N
     Any failure rolls back both the input and its movements. Returns (input, movements).
     """
     try:
-        activity = AgriculturalActivity.objects.get(pk=getattr(activity, 'pk', activity))
+        activity = AgriculturalActivity.objects.select_for_update().get(pk=getattr(activity, 'pk', activity))
         product = Product.objects.get(pk=getattr(product, 'pk', product))
     except (AgriculturalActivity.DoesNotExist, Product.DoesNotExist, TypeError, ValueError) as exc:
         raise ActivityInputError('La actividad o el producto indicado no existe.') from exc
@@ -121,12 +142,50 @@ def record_activity_input(activity, product, quantity, *, notes='', created_by=N
     if not quantity.is_finite() or quantity <= 0:
         raise ActivityInputError('La cantidad del insumo debe ser mayor que cero.')
 
-    activity_input = ActivityInput(activity=activity, product=product, quantity=quantity, notes=notes)
+    operation_key = None if operation_key in (None, '') else str(operation_key).strip()
+    if operation_key:
+        existing = ActivityInput.objects.select_for_update().filter(operation_key=operation_key).first()
+        if existing:
+            if (
+                existing.activity_id != activity.pk
+                or existing.product_id != product.pk
+                or existing.quantity != quantity
+                or existing.notes != (notes or '')
+            ):
+                raise ActivityInputIdempotencyConflictError(
+                    f'La clave de operación {operation_key!r} ya representa otro consumo agrícola.',
+                )
+            return existing, []
+
+    activity_input = ActivityInput(
+        activity=activity,
+        product=product,
+        quantity=quantity,
+        notes=notes,
+        operation_key=operation_key or None,
+    )
     try:
         activity_input.full_clean()
     except ValidationError as exc:
         raise ActivityInputError(' '.join(exc.messages)) from exc
-    activity_input.save(force_insert=True)
+    try:
+        with transaction.atomic():
+            activity_input.save(force_insert=True)
+    except IntegrityError:
+        if operation_key:
+            existing = ActivityInput.objects.select_for_update().filter(operation_key=operation_key).first()
+            if existing:
+                if (
+                    existing.activity_id != activity.pk
+                    or existing.product_id != product.pk
+                    or existing.quantity != quantity
+                    or existing.notes != (notes or '')
+                ):
+                    raise ActivityInputIdempotencyConflictError(
+                        f'La clave de operación {operation_key!r} ya representa otro consumo agrícola.',
+                    )
+                return existing, []
+        raise
 
     occurred_at = timezone.make_aware(
         datetime.combine(activity.performed_on, time.min),
@@ -145,6 +204,88 @@ def record_activity_input(activity, product, quantity, *, notes='', created_by=N
     except InventoryOperationError as exc:
         raise ActivityInputError(str(exc)) from exc
     return activity_input, movements
+
+
+@transaction.atomic
+def record_activity_labor(
+    activity,
+    *,
+    worker_name='',
+    hours,
+    hourly_rate,
+    notes='',
+    performed_by=None,
+    operation_key=None,
+):
+    """Create one labor record atomically, replaying an identical keyed request."""
+    try:
+        activity = AgriculturalActivity.objects.select_for_update().get(pk=getattr(activity, 'pk', activity))
+    except (AgriculturalActivity.DoesNotExist, TypeError, ValueError) as exc:
+        raise ActivityLaborError('La actividad indicada no existe.') from exc
+
+    operation_key = None if operation_key in (None, '') else str(operation_key).strip()
+    worker_name = (worker_name or '').strip()
+    notes = notes or ''
+    if operation_key:
+        existing = ActivityLabor.objects.select_for_update().filter(operation_key=operation_key).first()
+        if existing:
+            if not _labor_matches(
+                existing,
+                activity=activity,
+                worker_name=worker_name,
+                hours=hours,
+                hourly_rate=hourly_rate,
+                notes=notes,
+            ):
+                raise ActivityLaborIdempotencyConflictError(
+                    f'La clave de operación {operation_key!r} ya representa otra mano de obra.',
+                )
+            return existing, False
+
+    labor = ActivityLabor(
+        activity=activity,
+        performed_by=performed_by,
+        worker_name=worker_name,
+        hours=hours,
+        hourly_rate=hourly_rate,
+        notes=notes,
+        operation_key=operation_key or None,
+    )
+    try:
+        labor.full_clean()
+    except ValidationError as exc:
+        raise ActivityLaborError(' '.join(exc.messages)) from exc
+    try:
+        with transaction.atomic():
+            labor.save(force_insert=True)
+    except IntegrityError:
+        if operation_key:
+            existing = ActivityLabor.objects.select_for_update().filter(operation_key=operation_key).first()
+            if existing:
+                if not _labor_matches(
+                    existing,
+                    activity=activity,
+                    worker_name=worker_name,
+                    hours=hours,
+                    hourly_rate=hourly_rate,
+                    notes=notes,
+                ):
+                    raise ActivityLaborIdempotencyConflictError(
+                        f'La clave de operación {operation_key!r} ya representa otra mano de obra.',
+                    )
+                return existing, False
+        raise
+    return labor, True
+
+
+def _labor_matches(labor, *, activity, worker_name, hours, hourly_rate, notes):
+    return (
+        labor.activity_id == activity.pk
+        and labor.worker_name == worker_name
+        and labor.hours == hours
+        and labor.hourly_rate == hourly_rate
+        and labor.notes == notes
+    )
 
 
 def _coffee_gram_product(value, label):

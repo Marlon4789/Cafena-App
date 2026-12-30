@@ -226,6 +226,12 @@ class ActivityInput(models.Model):
         validators=[MinValueValidator(Decimal('0.001'))],
     )
     notes = models.TextField(_('observaciones'), blank=True)
+    operation_key = models.UUIDField(
+        _('clave de operación'),
+        null=True,
+        blank=True,
+        help_text=_('Clave idempotente para reenvíos del registro desde la aplicación.'),
+    )
     created_at = models.DateTimeField(_('registrado'), auto_now_add=True)
 
     class Meta:
@@ -234,6 +240,11 @@ class ActivityInput(models.Model):
         verbose_name_plural = _('insumos de actividad')
         constraints = [
             models.CheckConstraint(condition=Q(quantity__gt=0), name='agri_activity_input_quantity_positive'),
+            models.UniqueConstraint(
+                fields=['operation_key'],
+                condition=Q(operation_key__isnull=False),
+                name='agri_activity_input_operation_key_unique',
+            ),
         ]
 
     def clean(self):
@@ -293,6 +304,12 @@ class ActivityLabor(models.Model):
         validators=[MinValueValidator(Decimal('0'))],
     )
     notes = models.TextField(_('observaciones'), blank=True)
+    operation_key = models.UUIDField(
+        _('clave de operación'),
+        null=True,
+        blank=True,
+        help_text=_('Clave idempotente para reenvíos del registro desde la aplicación.'),
+    )
 
     class Meta:
         ordering = ['pk']
@@ -304,6 +321,11 @@ class ActivityLabor(models.Model):
             models.CheckConstraint(
                 condition=Q(performed_by__isnull=False) | ~Q(worker_name=''),
                 name='agri_labor_has_worker_identifier',
+            ),
+            models.UniqueConstraint(
+                fields=['operation_key'],
+                condition=Q(operation_key__isnull=False),
+                name='agri_labor_operation_key_unique',
             ),
         ]
 

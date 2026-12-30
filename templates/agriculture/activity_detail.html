@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load finance_filters %}
+
+{% block title %}Actividad agrícola · {{ activity.get_activity_type_display }} · Cafena{% endblock %}
+
+{% block content %}
+{% url 'activity_edit' activity.pk as activity_edit_url %}
+{% include 'components/_page_header.html' with page_title='Actividad agrícola' page_description='Consulta la labor, sus consumos y el costo analítico disponible.' page_action_url=activity_edit_url page_action_label='Editar actividad' page_action_icon='bi-pencil-fill' %}
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-5">
+        <section class="card shadow-sm h-100" aria-labelledby="activity-summary-title">
+            <div class="card-body">
+                <h2 id="activity-summary-title" class="h5 mb-3">{{ activity.get_activity_type_display }}</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Fecha</dt>
+                    <dd class="col-sm-8">{{ activity.performed_on }}</dd>
+                    <dt class="col-sm-4">Finca</dt>
+                    <dd class="col-sm-8">{{ activity.crop_cycle.lot.farm.name }}</dd>
+                    <dt class="col-sm-4">Lote</dt>
+                    <dd class="col-sm-8">{{ activity.crop_cycle.lot.code }}</dd>
+                    <dt class="col-sm-4">Ciclo</dt>
+                    <dd class="col-sm-8">{{ activity.crop_cycle.get_cycle_type_display }} · {{ activity.crop_cycle.start_date }}</dd>
+                    <dt class="col-sm-4">Observaciones</dt>
+                    <dd class="col-sm-8 mb-0">{{ activity.notes|default:'—'|linebreaksbr }}</dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-7">
+        <div class="row g-3">
+            {% include 'components/_metric_card.html' with metric_label='Insumos' metric_value=cost_summary.inputs|co_currency metric_description='Costo derivado de las capas consumidas.' metric_icon='bi-box-seam' %}
+            {% include 'components/_metric_card.html' with metric_label='Mano de obra' metric_value=cost_summary.labor|co_currency metric_description='Horas multiplicadas por tarifa.' metric_icon='bi-people' %}
+            {% include 'components/_metric_card.html' with metric_label='Costo total' metric_value=cost_summary.total|co_currency metric_description='Costo analítico disponible.' metric_icon='bi-calculator' metric_variant='highlight' %}
+        </div>
+    </div>
+</div>
+
+{% if not cost_summary.is_complete %}
+    <div class="alert alert-warning" role="status">
+        <strong>Costeo incompleto.</strong> Hay consumos sin costo de capa o registros de insumo pendientes de inventario.
+        {% if cost_summary.issues %}
+            <ul class="mb-0 mt-2">
+                {% for issue in cost_summary.issues %}<li>{{ issue }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <section class="card shadow-sm h-100" aria-labelledby="inputs-title">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h2 id="inputs-title" class="h5 mb-0">Insumos registrados</h2>
+                <span class="badge text-bg-light">{{ inputs|length }}</span>
+            </div>
+            {% if inputs %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 cafena-data-table">
+                        <caption class="visually-hidden">Insumos consumidos en esta actividad</caption>
+                        <thead class="table-light">
+                            <tr><th scope="col">Insumo</th><th scope="col">Cantidad</th><th scope="col">Costo</th><th scope="col">Observaciones</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for activity_input in inputs %}
+                                <tr>
+                                    <td>{{ activity_input.product.name }}</td>
+                                    <td>{{ activity_input.quantity }} {{ activity_input.product.get_base_unit_display|default:'' }}</td>
+                                    <td>{% if activity_input.calculated_cost is None %}<span class="text-muted">Pendiente</span>{% else %}{{ activity_input.calculated_cost|co_currency }}{% endif %}</td>
+                                    <td>{{ activity_input.notes|default:'—'|truncatechars:50 }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="card-body">
+                    {% include 'components/_empty_state.html' with empty_icon='bi-box-seam' empty_title='Aún no hay insumos registrados.' empty_description='Registra un consumo para descontarlo del inventario y reflejar su costo.' %}
+                </div>
+            {% endif %}
+        </section>
+    </div>
+    <div class="col-12 col-xl-5">
+        <section class="card shadow-sm h-100" aria-labelledby="labor-title">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h2 id="labor-title" class="h5 mb-0">Mano de obra</h2>
+                <span class="badge text-bg-light">{{ labor_records|length }}</span>
+            </div>
+            {% if labor_records %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 cafena-data-table">
+                        <caption class="visually-hidden">Mano de obra registrada en esta actividad</caption>
+                        <thead class="table-light"><tr><th scope="col">Trabajador</th><th scope="col">Horas</th><th scope="col">Costo</th></tr></thead>
+                        <tbody>
+                            {% for labor in labor_records %}
+                                <tr>
+                                    <td>{{ labor.worker_name|default:labor.performed_by|default:'—' }}</td>
+                                    <td>{{ labor.hours }}</td>
+                                    <td>{{ labor.analytical_cost|co_currency }}</td>
+                                </tr>
+                                {% if labor.notes %}<tr><td colspan="3" class="small text-muted">{{ labor.notes }}</td></tr>{% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="card-body">
+                    {% include 'components/_empty_state.html' with empty_icon='bi-people' empty_title='Aún no hay mano de obra registrada.' empty_description='Añade las horas y la tarifa aplicada a la labor.' %}
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-12 col-lg-6">
+        <section class="card shadow-sm" aria-labelledby="input-form-title">
+            <div class="card-body">
+                <h2 id="input-form-title" class="h5 mb-3">Registrar insumo</h2>
+                {% if not has_input_products %}
+                    <div class="alert alert-warning" role="alert">No hay insumos activos e inventariables disponibles para registrar.</div>
+                {% endif %}
+                <form method="post" action="{% url 'activity_input_create' activity.pk %}" novalidate>
+                    {% csrf_token %}
+                    {{ input_form.operation_key }}
+                    {{ input_form.non_field_errors }}
+                    {% for field in input_form.visible_fields %}
+                        {% include 'components/_form_field.html' with field=field %}
+                    {% endfor %}
+                    {% include 'components/_form_actions.html' with submit_label='Registrar insumo' submit_icon='bi-box-arrow-in-down' %}
+                </form>
+            </div>
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="card shadow-sm" aria-labelledby="labor-form-title">
+            <div class="card-body">
+                <h2 id="labor-form-title" class="h5 mb-3">Registrar mano de obra</h2>
+                <form method="post" action="{% url 'activity_labor_create' activity.pk %}" novalidate>
+                    {% csrf_token %}
+                    {{ labor_form.operation_key }}
+                    {{ labor_form.non_field_errors }}
+                    {% for field in labor_form.visible_fields %}
+                        {% include 'components/_form_field.html' with field=field %}
+                    {% endfor %}
+                    {% include 'components/_form_actions.html' with submit_label='Registrar mano de obra' submit_icon='bi-person-plus' %}
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

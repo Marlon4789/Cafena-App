@@ -79,6 +79,65 @@ class AgriculturalActivityForm(forms.ModelForm):
             self.fields['crop_cycle'].disabled = True
 
 
+class ActivityInputForm(forms.Form):
+    operation_key = forms.UUIDField(widget=forms.HiddenInput)
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.none(),
+        label='Insumo agrícola',
+        empty_label='Selecciona un insumo',
+        help_text='Solo aparecen insumos activos con control de inventario.',
+    )
+    quantity = forms.DecimalField(
+        label='Cantidad',
+        max_digits=15,
+        decimal_places=3,
+        min_value=Decimal('0.001'),
+        help_text='Se descuenta en la unidad base del producto.',
+        widget=forms.NumberInput(attrs={'min': '0.001', 'step': '0.001'}),
+    )
+    notes = forms.CharField(
+        label='Observaciones',
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 3}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['product'].queryset = Product.objects.filter(
+            item_type=Product.ItemType.AGRICULTURAL_INPUT,
+            is_stock_tracked=True,
+            active=True,
+        ).order_by('name')
+
+
+class ActivityLaborForm(forms.Form):
+    operation_key = forms.UUIDField(widget=forms.HiddenInput)
+    worker_name = forms.CharField(
+        label='Nombre del trabajador',
+        max_length=160,
+        help_text='Escribe el nombre de la persona que realizó la labor.',
+    )
+    hours = forms.DecimalField(
+        label='Horas',
+        max_digits=8,
+        decimal_places=2,
+        min_value=Decimal('0.01'),
+        widget=forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
+    )
+    hourly_rate = forms.DecimalField(
+        label='Tarifa por hora (COP)',
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal('0'),
+        widget=forms.NumberInput(attrs={'min': '0', 'step': '0.01'}),
+    )
+    notes = forms.CharField(
+        label='Observaciones',
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 3}),
+    )
+
+
 class HarvestCreateForm(forms.Form):
     crop_cycle = forms.ModelChoiceField(
         queryset=CropCycle.objects.none(),

@@ -71,6 +71,20 @@ def activity_cost(activity):
     return _summarize(activity=activity)
 
 
+def activity_input_cost(activity_input):
+    """Return one input's derived cost, or None while its consumption is incomplete."""
+    movements = list(activity_input.inventory_movements.all())
+    consumed_quantity = sum((movement.quantity for movement in movements), Decimal('0'))
+    if consumed_quantity != activity_input.quantity or any(
+        movement.unit_cost is None for movement in movements
+    ):
+        return None
+    return _money(sum(
+        (movement.quantity * movement.unit_cost for movement in movements),
+        Decimal('0'),
+    ))
+
+
 def crop_cycle_cost(crop_cycle):
     return _summarize(activity__crop_cycle=crop_cycle)
 
