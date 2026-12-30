@@ -1,24 +1,19 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Cosechas</h1>
-        <p class="text-muted mb-0">Las cosechas pendientes aún no han ingresado al inventario.</p>
-    </div>
-    <a class="btn btn-primary" href="{% url 'harvest_create' %}">Nueva cosecha</a>
-</div>
+{% url 'harvest_create' as harvest_create_url %}
+{% include 'components/_page_header.html' with page_title='Cosechas' page_description='Las cosechas pendientes aún no han ingresado al inventario.' page_action_url=harvest_create_url page_action_label='Nueva cosecha' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
-                    <th>Fecha</th>
-                    <th>Finca</th>
-                    <th>Lote</th>
-                    <th>Ciclo</th>
-                    <th>Estado</th>
-                    <th></th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Finca</th>
+                    <th scope="col">Lote</th>
+                    <th scope="col">Ciclo</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -37,12 +32,17 @@
                         </td>
                         <td>
                             {% if not harvest.inventory_movement_id %}
-                                <a class="btn btn-outline-primary btn-sm" href="{% url 'harvest_inventory_register' harvest.pk %}">Registrar cantidad</a>
+                                {% url 'harvest_inventory_register' harvest.pk as harvest_register_url %}
+                                {% include 'components/_table_actions.html' with extra_action_url=harvest_register_url extra_action_label='Registrar cantidad' extra_action_icon='bi-box-arrow-in-down' action_subject=harvest.crop_cycle %}
                             {% endif %}
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="6" class="text-center text-muted">Aún no hay cosechas.</td></tr>
+                    <tr>
+                        <td colspan="6" class="p-0">
+                            {% include 'components/_empty_state.html' with empty_icon='bi-basket2' empty_title='Aún no hay cosechas.' empty_description='Registra una cosecha para asociarla a un ciclo y confirmar su entrada al inventario.' empty_action_url=harvest_create_url empty_action_label='Crear cosecha' empty_action_icon='bi-plus-lg' %}
+                        </td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>

@@ -1,29 +1,25 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Fincas</h1>
-        <p class="text-muted mb-0">Tus fincas o unidades productivas.</p>
-    </div>
-    <a class="btn btn-primary btn-icon-text" href="{% url 'farm_create' %}"><i class="bi bi-plus-lg me-1"></i>Nueva finca</a>
-</div>
+{% url 'farm_create' as farm_create_url %}
+{% include 'components/_page_header.html' with page_title='Fincas' page_description='Tus fincas o unidades productivas.' page_action_url=farm_create_url page_action_label='Nueva finca' page_action_icon='bi-plus-lg' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
-                    <th>Nombre</th>
-                    <th>Código</th>
-                    <th>Municipio</th>
-                    <th>Departamento</th>
-                    <th>Área (ha)</th>
-                    <th>Activa</th>
-                    <th>Acciones</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Municipio</th>
+                    <th scope="col">Departamento</th>
+                    <th scope="col">Área (ha)</th>
+                    <th scope="col">Activa</th>
+                    <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for farm in farms %}
+                    {% url 'farm_edit' farm.pk as farm_edit_url %}
                     <tr>
                         <td>{{ farm.name }}</td>
                         <td>{{ farm.code|default:"—" }}</td>
@@ -31,14 +27,14 @@
                         <td>{{ farm.department|default:"—" }}</td>
                         <td>{{ farm.total_area_ha|default_if_none:"—" }}</td>
                         <td>{{ farm.active|yesno:'Sí,No' }}</td>
-                        <td class="table-actions">
-                            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{% url 'farm_edit' farm.pk %}" title="Editar">
-                                <i class="bi bi-pencil-fill"></i>
-                            </a>
-                        </td>
+                        <td>{% include 'components/_table_actions.html' with edit_url=farm_edit_url action_subject=farm.name %}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="text-center text-muted">Aún no has registrado fincas.</td></tr>
+                    <tr>
+                        <td colspan="7" class="p-0">
+                            {% include 'components/_empty_state.html' with empty_icon='bi-house-door' empty_title='Aún no has registrado fincas.' empty_description='Crea tu primera finca para comenzar a organizar la operación agrícola.' empty_action_url=farm_create_url empty_action_label='Crear finca' empty_action_icon='bi-plus-lg' %}
+                        </td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>

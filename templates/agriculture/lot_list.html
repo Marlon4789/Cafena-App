@@ -1,29 +1,25 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Lotes</h1>
-        <p class="text-muted mb-0">Las parcelas de tus fincas.</p>
-    </div>
-    <a class="btn btn-primary btn-icon-text" href="{% url 'lot_create' %}"><i class="bi bi-plus-lg me-1"></i>Nuevo lote</a>
-</div>
+{% url 'lot_create' as lot_create_url %}
+{% include 'components/_page_header.html' with page_title='Lotes' page_description='Las parcelas de tus fincas.' page_action_url=lot_create_url page_action_label='Nuevo lote' page_action_icon='bi-plus-lg' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
-                    <th>Finca</th>
-                    <th>Código</th>
-                    <th>Nombre</th>
-                    <th>Área (ha)</th>
-                    <th>Árboles</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
+                    <th scope="col">Finca</th>
+                    <th scope="col">Código</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Área (ha)</th>
+                    <th scope="col">Árboles</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for lot in lots %}
+                    {% url 'lot_edit' lot.pk as lot_edit_url %}
                     <tr>
                         <td>{{ lot.farm.name }}</td>
                         <td>{{ lot.code }}</td>
@@ -31,14 +27,14 @@
                         <td>{{ lot.area_ha }}</td>
                         <td>{{ lot.current_tree_count|default_if_none:"—" }}</td>
                         <td>{{ lot.get_status_display }}</td>
-                        <td class="table-actions">
-                            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{% url 'lot_edit' lot.pk %}" title="Editar">
-                                <i class="bi bi-pencil-fill"></i>
-                            </a>
-                        </td>
+                        <td>{% include 'components/_table_actions.html' with edit_url=lot_edit_url action_subject=lot.name %}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="text-center text-muted">Aún no has registrado lotes.</td></tr>
+                    <tr>
+                        <td colspan="7" class="p-0">
+                            {% include 'components/_empty_state.html' with empty_icon='bi-geo-alt' empty_title='Aún no has registrado lotes.' empty_description='Registra un lote para asociarlo a una finca y comenzar a dar seguimiento a sus ciclos.' empty_action_url=lot_create_url empty_action_label='Crear lote' empty_action_icon='bi-plus-lg' %}
+                        </td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>

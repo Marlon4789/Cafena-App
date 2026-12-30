@@ -1,0 +1,10 @@
+<article class="card cafena-metric-card{% if metric_variant %} cafena-metric-card--{{ metric_variant }}{% endif %}">
+    <div class="card-body">
+        <div class="cafena-metric-card-heading">
+            <p class="cafena-metric-card-label mb-0">{{ metric_label }}</p>
+            {% if metric_icon %}<span class="cafena-metric-card-icon" aria-hidden="true"><i class="bi {{ metric_icon }}"></i></span>{% endif %}
+        </div>
+        <p class="cafena-metric-card-value mb-0">{{ metric_value }}</p>
+        {% if metric_description %}<p class="cafena-metric-card-description mb-0">{{ metric_description }}</p>{% endif %}
+    </div>
+</article>

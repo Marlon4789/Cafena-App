@@ -2,30 +2,27 @@
 {% load finance_filters %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Productos</h1>
-        <p class="text-muted">Gestiona productos, costos y márgenes de los cafés.</p>
-    </div>
-    <a class="btn btn-primary btn-icon-text" href="{% url 'product_create' %}"><i class="bi bi-plus-lg me-1"></i>Nuevo producto</a>
-</div>
+{% url 'product_create' as product_create_url %}
+{% include 'components/_page_header.html' with page_title='Productos' page_description='Gestiona productos, costos y márgenes de los cafés.' page_action_url=product_create_url page_action_label='Nuevo producto' page_action_icon='bi-plus-lg' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
-                    <th>Nombre</th>
-                    <th>Contenido</th>
-                    <th>Precio</th>
-                    <th>Costo</th>
-                    <th>Ganancia</th>
-                    <th>Margen</th>
-                    <th>Activo</th>
-                    <th>Acciones</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Contenido</th>
+                    <th scope="col">Precio</th>
+                    <th scope="col">Costo</th>
+                    <th scope="col">Ganancia</th>
+                    <th scope="col">Margen</th>
+                    <th scope="col">Activo</th>
+                    <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for product in products %}
+                    {% url 'product_edit' product.pk as product_edit_url %}
+                    {% url 'product_delete' product.pk as product_delete_url %}
                     <tr>
                         <td>{{ product.name }}</td>
                         <td>{{ product.sale_unit_quantity|default_if_none:"—" }} {{ product.get_base_unit_display|default:"" }}</td>
@@ -34,17 +31,14 @@
                         <td>{% if product.profit_per_unit is None %}—{% else %}{{ product.profit_per_unit|co_currency }}{% endif %}</td>
                         <td>{% if product.margin_percentage is None %}—{% else %}{{ product.margin_percentage }} %{% endif %}</td>
                         <td>{{ product.active|yesno:'Sí,No' }}</td>
-                        <td class="table-actions">
-                            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{% url 'product_edit' product.pk %}" title="Editar">
-                                <i class="bi bi-pencil-fill"></i>
-                            </a>
-                            <a class="btn btn-outline-danger btn-sm icon-btn" href="{% url 'product_delete' product.pk %}" title="Eliminar">
-                                <i class="bi bi-trash-fill"></i>
-                            </a>
-                        </td>
+                        <td>{% include 'components/_table_actions.html' with edit_url=product_edit_url delete_url=product_delete_url action_subject=product.name %}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="text-center">No hay productos registrados.</td></tr>
+                    <tr>
+                        <td colspan="8" class="p-0">
+                            {% include 'components/_empty_state.html' with empty_icon='bi-tags' empty_title='No hay productos registrados.' empty_description='Crea un producto para gestionar inventario, ventas y márgenes.' empty_action_url=product_create_url empty_action_label='Crear producto' empty_action_icon='bi-plus-lg' %}
+                        </td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>

@@ -1,0 +1,8 @@
+<div class="cafena-form-actions">
+    <button class="btn btn-primary btn-icon-text" type="submit">
+        {% if submit_icon %}<i class="bi {{ submit_icon }} me-1" aria-hidden="true"></i>{% endif %}{{ submit_label|default:'Guardar' }}
+    </button>
+    {% if cancel_url %}
+        <a class="btn btn-secondary" href="{{ cancel_url }}">{{ cancel_label|default:'Cancelar' }}</a>
+    {% endif %}
+</div>

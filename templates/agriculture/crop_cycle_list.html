@@ -1,29 +1,25 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Ciclos de cultivo</h1>
-        <p class="text-muted mb-0">El historial productivo de cada lote.</p>
-    </div>
-    <a class="btn btn-primary btn-icon-text" href="{% url 'crop_cycle_create' %}"><i class="bi bi-plus-lg me-1"></i>Nuevo ciclo</a>
-</div>
+{% url 'crop_cycle_create' as crop_cycle_create_url %}
+{% include 'components/_page_header.html' with page_title='Ciclos de cultivo' page_description='El historial productivo de cada lote.' page_action_url=crop_cycle_create_url page_action_label='Nuevo ciclo' page_action_icon='bi-plus-lg' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
-                    <th>Ciclo</th>
-                    <th>Finca</th>
-                    <th>Lote</th>
-                    <th>Inicio</th>
-                    <th>Fin</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
+                    <th scope="col">Ciclo</th>
+                    <th scope="col">Finca</th>
+                    <th scope="col">Lote</th>
+                    <th scope="col">Inicio</th>
+                    <th scope="col">Fin</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for cycle in cycles %}
+                    {% url 'crop_cycle_edit' cycle.pk as crop_cycle_edit_url %}
                     <tr>
                         <td>{{ cycle.get_cycle_type_display }}</td>
                         <td>{{ cycle.lot.farm.name }}</td>
@@ -31,14 +27,14 @@
                         <td>{{ cycle.start_date }}</td>
                         <td>{{ cycle.end_date|default_if_none:"—" }}</td>
                         <td>{% if cycle.end_date %}Cerrado{% else %}Abierto{% endif %}</td>
-                        <td class="table-actions">
-                            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{% url 'crop_cycle_edit' cycle.pk %}" title="Editar">
-                                <i class="bi bi-pencil-fill"></i>
-                            </a>
-                        </td>
+                        <td>{% include 'components/_table_actions.html' with edit_url=crop_cycle_edit_url action_subject=cycle.get_cycle_type_display %}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="text-center text-muted">Aún no has registrado ciclos de cultivo.</td></tr>
+                    <tr>
+                        <td colspan="7" class="p-0">
+                            {% include 'components/_empty_state.html' with empty_icon='bi-arrow-repeat' empty_title='Aún no has registrado ciclos de cultivo.' empty_description='Crea un ciclo para comenzar a organizar la producción de tus lotes.' empty_action_url=crop_cycle_create_url empty_action_label='Crear ciclo' empty_action_icon='bi-plus-lg' %}
+                        </td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>

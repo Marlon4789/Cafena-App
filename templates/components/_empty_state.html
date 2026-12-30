@@ -1,0 +1,12 @@
+<div class="cafena-empty-state">
+    {% if empty_icon %}<span class="cafena-empty-state-icon" aria-hidden="true"><i class="bi {{ empty_icon }}"></i></span>{% endif %}
+    <div>
+        <h2 class="cafena-empty-state-title">{{ empty_title }}</h2>
+        {% if empty_description %}<p class="cafena-empty-state-description mb-0">{{ empty_description }}</p>{% endif %}
+        {% if empty_action_url and empty_action_label %}
+            <a class="btn btn-primary btn-sm mt-3" href="{{ empty_action_url }}">
+                {% if empty_action_icon %}<i class="bi {{ empty_action_icon }} me-1" aria-hidden="true"></i>{% endif %}{{ empty_action_label }}
+            </a>
+        {% endif %}
+    </div>
+</div>

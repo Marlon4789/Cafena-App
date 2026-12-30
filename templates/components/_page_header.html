@@ -1,0 +1,13 @@
+<div class="cafena-page-header">
+    <div class="cafena-page-header-copy">
+        <h1 class="h3 mb-0">{{ page_title }}</h1>
+        {% if page_description %}
+            <p class="mb-0">{{ page_description }}</p>
+        {% endif %}
+    </div>
+    {% if page_action_url and page_action_label %}
+        <a class="btn btn-primary btn-icon-text" href="{{ page_action_url }}">
+            {% if page_action_icon %}<i class="bi {{ page_action_icon }} me-1" aria-hidden="true"></i>{% endif %}{{ page_action_label }}
+        </a>
+    {% endif %}
+</div>

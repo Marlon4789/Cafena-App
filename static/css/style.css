@@ -808,3 +808,194 @@ html {
         padding: 0.75rem;
     }
 }
+
+/* Reusable Cafena components --------------------------------------------- */
+.cafena-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.cafena-page-header-copy {
+    min-width: 0;
+}
+
+.cafena-page-header h1 {
+    color: var(--cafena-text);
+    font-weight: 700;
+}
+
+.cafena-page-header p {
+    margin-top: 0.3rem;
+    color: var(--cafena-muted);
+}
+
+.cafena-data-table thead th {
+    border-bottom-width: 1px;
+    color: var(--cafena-muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cafena-data-table tbody tr:last-child > * {
+    border-bottom-width: 0;
+}
+
+.cafena-table-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.cafena-action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.cafena-empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    min-height: 9rem;
+    padding: 1.5rem;
+    color: var(--cafena-muted);
+    text-align: left;
+}
+
+.cafena-empty-state-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--cafena-sage);
+    color: var(--cafena-green);
+    font-size: 1.2rem;
+}
+
+.cafena-empty-state-title {
+    margin: 0 0 0.2rem;
+    color: var(--cafena-text);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.cafena-empty-state-description {
+    max-width: 32rem;
+    font-size: 0.86rem;
+}
+
+.cafena-metric-card {
+    overflow: hidden;
+    border-color: var(--cafena-border);
+}
+
+.cafena-metric-card .card-body {
+    padding: 1rem;
+}
+
+.cafena-metric-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.cafena-metric-card-label {
+    color: var(--cafena-muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cafena-metric-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.55rem;
+    background: var(--cafena-sage);
+    color: var(--cafena-green);
+}
+
+.cafena-metric-card-value {
+    margin-top: 0.75rem;
+    color: var(--cafena-text);
+    font-size: clamp(1.3rem, 2vw, 1.7rem);
+    font-weight: 750;
+}
+
+.cafena-metric-card-description {
+    margin-top: 0.35rem;
+    color: var(--cafena-muted);
+    font-size: 0.82rem;
+}
+
+.cafena-metric-card--sage {
+    background: var(--cafena-sage);
+}
+
+.cafena-metric-card--coffee {
+    background: #F5EFE5;
+}
+
+.cafena-metric-card--terra {
+    background: #FBEEE9;
+}
+
+.cafena-metric-card--terra .cafena-metric-card-icon {
+    background: #F2D8CF;
+    color: var(--cafena-terra);
+}
+
+.cafena-form-field {
+    margin-bottom: 1rem;
+}
+
+.cafena-form-field .form-text {
+    margin-top: 0.35rem;
+    color: var(--cafena-muted);
+}
+
+.cafena-form-field.has-error input,
+.cafena-form-field.has-error select,
+.cafena-form-field.has-error textarea {
+    border-color: var(--cafena-terra);
+}
+
+.cafena-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1.5rem;
+}
+
+@media (max-width: 575.98px) {
+    .cafena-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .cafena-page-header > .btn {
+        width: 100%;
+    }
+
+    .cafena-empty-state {
+        align-items: flex-start;
+        justify-content: flex-start;
+    }
+
+    .cafena-table-actions {
+        justify-content: flex-start;
+    }
+}

@@ -1,29 +1,25 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Actividades</h1>
-        <p class="text-muted mb-0">Las labores realizadas en cada ciclo de cultivo.</p>
-    </div>
-    <a class="btn btn-primary btn-icon-text" href="{% url 'activity_create' %}"><i class="bi bi-plus-lg me-1"></i>Nueva actividad</a>
-</div>
+{% url 'activity_create' as activity_create_url %}
+{% include 'components/_page_header.html' with page_title='Actividades' page_description='Las labores realizadas en cada ciclo de cultivo.' page_action_url=activity_create_url page_action_label='Nueva actividad' page_action_icon='bi-plus-lg' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
-                    <th>Fecha</th>
-                    <th>Actividad</th>
-                    <th>Ciclo</th>
-                    <th>Lote</th>
-                    <th>Finca</th>
-                    <th>Observaciones</th>
-                    <th>Acciones</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Actividad</th>
+                    <th scope="col">Ciclo</th>
+                    <th scope="col">Lote</th>
+                    <th scope="col">Finca</th>
+                    <th scope="col">Observaciones</th>
+                    <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for activity in activities %}
+                    {% url 'activity_edit' activity.pk as activity_edit_url %}
                     <tr>
                         <td>{{ activity.performed_on }}</td>
                         <td>{{ activity.get_activity_type_display }}</td>
@@ -31,14 +27,14 @@
                         <td>{{ activity.crop_cycle.lot.code }}</td>
                         <td>{{ activity.crop_cycle.lot.farm.name }}</td>
                         <td>{{ activity.notes|default:"—"|truncatechars:50 }}</td>
-                        <td class="table-actions">
-                            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{% url 'activity_edit' activity.pk %}" title="Editar">
-                                <i class="bi bi-pencil-fill"></i>
-                            </a>
-                        </td>
+                        <td>{% include 'components/_table_actions.html' with edit_url=activity_edit_url action_subject=activity.get_activity_type_display %}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="7" class="text-center text-muted">Aún no has registrado actividades.</td></tr>
+                    <tr>
+                        <td colspan="7" class="p-0">
+                            {% include 'components/_empty_state.html' with empty_icon='bi-flower1' empty_title='Aún no has registrado actividades.' empty_description='Registra la primera labor realizada en un ciclo de cultivo.' empty_action_url=activity_create_url empty_action_label='Crear actividad' empty_action_icon='bi-plus-lg' %}
+                        </td>
+                    </tr>
                 {% endfor %}
             </tbody>
         </table>
