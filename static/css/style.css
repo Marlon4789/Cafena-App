@@ -389,7 +389,7 @@ body {
     --cafena-background: #F6F7F4;
     --cafena-surface: #FFFFFF;
     --cafena-text: #26332B;
-    --cafena-muted: #778078;
+    --cafena-muted: #606A62;
     --cafena-coffee: #D9C5A3;
     --cafena-terra: #B96B50;
     --cafena-border: #DDE4DC;
@@ -832,6 +832,16 @@ html {
     color: var(--cafena-muted);
 }
 
+.cafena-table-scroll-hint {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.75rem 1rem 0.5rem;
+    color: var(--cafena-muted);
+    font-size: 0.8rem;
+}
+
 .cafena-data-table thead th {
     border-bottom-width: 1px;
     color: var(--cafena-muted);
@@ -998,4 +1008,14 @@ html {
     .cafena-table-actions {
         justify-content: flex-start;
     }
+}
+
+.app-main .btn:focus-visible,
+.app-menu-toggle:focus-visible,
+.app-nav-link:focus-visible,
+.app-brand:focus-visible,
+.app-sidebar .btn-close:focus-visible {
+    outline: 0.2rem solid var(--cafena-green);
+    outline-offset: 0.15rem;
+    box-shadow: none;
 }

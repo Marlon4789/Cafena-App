@@ -1,43 +1,44 @@
 {% extends 'base.html' %}
 
+{% block title %}Fincas | Cafena{% endblock %}
+
 {% block content %}
 {% url 'farm_create' as farm_create_url %}
 {% include 'components/_page_header.html' with page_title='Fincas' page_description='Tus fincas o unidades productivas.' page_action_url=farm_create_url page_action_label='Nueva finca' page_action_icon='bi-plus-lg' %}
 <div class="card shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 cafena-data-table">
-            <thead class="table-light">
-                <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Código</th>
-                    <th scope="col">Municipio</th>
-                    <th scope="col">Departamento</th>
-                    <th scope="col">Área (ha)</th>
-                    <th scope="col">Activa</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for farm in farms %}
-                    {% url 'farm_edit' farm.pk as farm_edit_url %}
+    {% if farms %}
+        {% include 'components/_table_scroll_hint.html' %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 cafena-data-table">
+                <thead class="table-light">
                     <tr>
-                        <td>{{ farm.name }}</td>
-                        <td>{{ farm.code|default:"—" }}</td>
-                        <td>{{ farm.municipality|default:"—" }}</td>
-                        <td>{{ farm.department|default:"—" }}</td>
-                        <td>{{ farm.total_area_ha|default_if_none:"—" }}</td>
-                        <td>{{ farm.active|yesno:'Sí,No' }}</td>
-                        <td>{% include 'components/_table_actions.html' with edit_url=farm_edit_url action_subject=farm.name %}</td>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Código</th>
+                        <th scope="col">Municipio</th>
+                        <th scope="col">Departamento</th>
+                        <th scope="col">Área (ha)</th>
+                        <th scope="col">Activa</th>
+                        <th scope="col">Acciones</th>
                     </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="7" class="p-0">
-                            {% include 'components/_empty_state.html' with empty_icon='bi-house-door' empty_title='Aún no has registrado fincas.' empty_description='Crea tu primera finca para comenzar a organizar la operación agrícola.' empty_action_url=farm_create_url empty_action_label='Crear finca' empty_action_icon='bi-plus-lg' %}
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    {% for farm in farms %}
+                        {% url 'farm_edit' farm.pk as farm_edit_url %}
+                        <tr>
+                            <td>{{ farm.name }}</td>
+                            <td>{{ farm.code|default:"—" }}</td>
+                            <td>{{ farm.municipality|default:"—" }}</td>
+                            <td>{{ farm.department|default:"—" }}</td>
+                            <td>{{ farm.total_area_ha|default_if_none:"—" }}</td>
+                            <td>{{ farm.active|yesno:'Sí,No' }}</td>
+                            <td>{% include 'components/_table_actions.html' with edit_url=farm_edit_url action_subject=farm.name %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        {% include 'components/_empty_state.html' with empty_icon='bi-house-door' empty_title='Aún no has registrado fincas.' empty_description='Crea tu primera finca para comenzar a organizar la operación agrícola.' empty_action_url=farm_create_url empty_action_label='Crear finca' empty_action_icon='bi-plus-lg' %}
+    {% endif %}
 </div>
 {% endblock %}
