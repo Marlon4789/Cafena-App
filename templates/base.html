@@ -37,5 +37,54 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 {% block scripts %}{% endblock %}
+<script>
+    (() => {
+        const main = document.getElementById('main-content');
+        if (!main || !window.fetch || !window.DOMParser) return;
+
+        const canLoadPartially = (link, url) => (
+            (link.hasAttribute('data-cafena-partial') || link.closest('.app-navigation'))
+            && !link.hasAttribute('data-cafena-full')
+            && !link.hasAttribute('download')
+            && !link.target
+            && url.origin === window.location.origin
+            && !url.pathname.startsWith('/admin/')
+            && !url.pathname.includes('/export/')
+        );
+
+        const loadPage = async (url, pushState) => {
+            const response = await fetch(url, {
+                headers: {'X-Cafena-Partial': '1', 'X-Requested-With': 'XMLHttpRequest'},
+                credentials: 'same-origin',
+            });
+            if (!response.ok) throw new Error('No fue posible cargar la página.');
+            const documentText = await response.text();
+            const parsed = new DOMParser().parseFromString(documentText, 'text/html');
+            const nextMain = parsed.querySelector('#main-content');
+            if (!nextMain) throw new Error('La página no tiene contenido principal.');
+            main.innerHTML = nextMain.innerHTML;
+            document.title = parsed.title;
+            if (pushState) window.history.pushState({}, '', url);
+            const heading = main.querySelector('h1, h2');
+            if (heading) {
+                heading.setAttribute('tabindex', '-1');
+                heading.focus({preventScroll: true});
+            }
+        };
+
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('a');
+            if (!link) return;
+            const url = new URL(link.href, window.location.href);
+            if (!canLoadPartially(link, url) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            loadPage(url.href, true).catch(() => { window.location.href = url.href; });
+        });
+
+        window.addEventListener('popstate', () => {
+            loadPage(window.location.href, false).catch(() => { window.location.reload(); });
+        });
+    })();
+</script>
 </body>
 </html>

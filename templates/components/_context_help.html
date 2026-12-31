@@ -1,0 +1,18 @@
+<details class="cafena-context-help">
+    <summary aria-label="Ayuda sobre esta pantalla">
+        <span class="cafena-context-help-icon" aria-hidden="true">?</span>
+        <span>¿Qué puedo hacer aquí?</span>
+    </summary>
+    <div class="cafena-context-help-body">
+        {% if help_purpose %}<p><strong>¿Para qué sirve?</strong> {{ help_purpose }}</p>{% endif %}
+        {% if help_example %}<p><strong>Ejemplo:</strong> {{ help_example }}</p>{% endif %}
+        {% if help_step_1 %}
+            <p class="mb-1"><strong>Pasos:</strong></p>
+            <ol>
+                <li>{{ help_step_1 }}</li>
+                {% if help_step_2 %}<li>{{ help_step_2 }}</li>{% endif %}
+                {% if help_step_3 %}<li>{{ help_step_3 }}</li>{% endif %}
+            </ol>
+        {% endif %}
+    </div>
+</details>

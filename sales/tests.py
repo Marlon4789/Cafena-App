@@ -5,6 +5,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from inventory.models import InventoryMovement
+from inventory.services import InventoryService
 from products.models import Product
 from .models import Sale, SaleItem
 
@@ -45,6 +47,67 @@ class SalesTests(TestCase):
         response = self.client.get(reverse('sale_list'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Cliente Test')
+
+    def test_sale_form_shows_available_stock_in_commercial_units(self):
+        product = Product.objects.create(
+            name='Café disponible',
+            item_type=Product.ItemType.COFFEE,
+            coffee_stage=Product.CoffeeStage.GROUND,
+            base_unit=Product.BaseUnit.G,
+            is_sellable=True,
+            is_stock_tracked=True,
+            sale_unit_quantity=500,
+            weight_grams=500,
+            sale_price=35000,
+            active=True,
+        )
+        InventoryService.record_incoming(
+            product,
+            Decimal('1250'),
+            movement_type=InventoryMovement.MovementType.OPENING_BALANCE_IN,
+            unit_cost=Decimal('20'),
+        )
+
+        response = self.client.get(reverse('sale_create'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '1,25 kg disponibles (2,5 presentaciones)')
+
+    def test_insufficient_stock_explains_real_entry_origins_without_fake_purchase(self):
+        product = Product.objects.create(
+            name='Café sin existencia',
+            item_type=Product.ItemType.COFFEE,
+            coffee_stage=Product.CoffeeStage.PARCHMENT,
+            base_unit=Product.BaseUnit.G,
+            is_sellable=True,
+            is_stock_tracked=True,
+            sale_unit_quantity=500,
+            sale_price=20000,
+            active=True,
+        )
+        get_response = self.client.get(reverse('sale_create'))
+        key = get_response.context['form']['operation_key'].value()
+
+        response = self.client.post(reverse('sale_create'), {
+            'operation_key': key,
+            'sale_date': '2026-12-30',
+            'customer_name': 'Cliente sin stock',
+            'payment_method': 'Efectivo',
+            'notes': '',
+            'items-TOTAL_FORMS': '1',
+            'items-INITIAL_FORMS': '0',
+            'items-MIN_NUM_FORMS': '0',
+            'items-MAX_NUM_FORMS': '1000',
+            'items-0-product': product.pk,
+            'items-0-quantity': '1',
+            'items-0-unit_price': '20000',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'saldo inicial, cosecha, transformación o compra')
+        self.assertContains(response, 'No crees una compra ficticia')
+        self.assertContains(response, 'Cliente sin stock')
+        self.assertEqual(Sale.objects.count(), 0)
 
     def test_historical_sale_item_price_and_quantity_snapshot_survive_product_deactivation(self):
         product = Product.objects.create(

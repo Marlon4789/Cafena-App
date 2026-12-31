@@ -990,6 +990,73 @@ html {
     margin-top: 1.5rem;
 }
 
+.cafena-context-help {
+    margin: 0 0 1rem;
+    border: 1px solid var(--cafena-border);
+    border-radius: 0.65rem;
+    background: #fbfcfa;
+    color: var(--cafena-text);
+}
+
+.cafena-context-help summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.75rem;
+    color: var(--cafena-forest);
+    cursor: pointer;
+    font-size: 0.86rem;
+    font-weight: 700;
+    list-style: none;
+}
+
+.cafena-context-help summary::-webkit-details-marker { display: none; }
+
+.cafena-context-help summary:focus-visible {
+    outline: 0.2rem solid var(--cafena-green);
+    outline-offset: 0.1rem;
+    border-radius: 0.55rem;
+}
+
+.cafena-context-help-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border: 1px solid var(--cafena-green);
+    border-radius: 50%;
+    font-weight: 800;
+}
+
+.cafena-context-help-body {
+    max-width: 48rem;
+    padding: 0 0.85rem 0.75rem 2.7rem;
+    color: var(--cafena-muted);
+    font-size: 0.84rem;
+}
+
+.cafena-context-help-body p { margin-bottom: 0.45rem; }
+.cafena-context-help-body ol { margin: 0; padding-left: 1.2rem; }
+
+.cafena-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+}
+
+.cafena-expense-category {
+    display: inline-block;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    background: var(--cafena-sage);
+    color: var(--cafena-forest);
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
 @media (max-width: 575.98px) {
     .cafena-page-header {
         align-items: flex-start;
@@ -1007,6 +1074,14 @@ html {
 
     .cafena-table-actions {
         justify-content: flex-start;
+    }
+
+    .cafena-context-help-body {
+        padding-left: 0.85rem;
+    }
+
+    .cafena-quick-actions .btn {
+        flex: 1 1 calc(50% - 0.5rem);
     }
 }
 

@@ -39,6 +39,19 @@ def product_edit(request, pk):
 
 
 @staff_required
+def product_archive(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if request.method == 'POST':
+        if product.active:
+            product.active = False
+            product.save(update_fields=['active'])
+            messages.success(request, f'{product.name} fue archivado. Su historial permanece disponible.')
+        else:
+            messages.info(request, f'{product.name} ya estaba archivado.')
+    return redirect(reverse('product_list'))
+
+
+@staff_required
 def product_delete(request, pk):
     product = get_object_or_404(Product, pk=pk)
     if request.method == 'POST':

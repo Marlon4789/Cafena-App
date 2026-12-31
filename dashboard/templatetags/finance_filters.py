@@ -43,6 +43,21 @@ def co_kilos(value):
 
 
 @register.filter
+def co_mass(value):
+    """Format grams in the most understandable unit without changing storage."""
+    try:
+        grams = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return value
+    if abs(grams) >= 1000:
+        kilos = grams / Decimal('1000')
+        formatted = f'{kilos:,.3f}'.rstrip('0').rstrip('.')
+        formatted = formatted.replace(',', '@').replace('.', ',').replace('@', '.')
+        return f'{formatted} kg'
+    return co_grams(grams)
+
+
+@register.filter
 def month_name_es(value):
     """Given a month number (1-12) or numeric string, return the Spanish month name capitalized."""
     month_names = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']

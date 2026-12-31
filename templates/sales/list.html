@@ -2,16 +2,12 @@
 {% load finance_filters %}
 
 {% block content %}
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <div>
-        <h1 class="h3 mb-0">Ventas</h1>
-        <p class="text-muted">Registra las ventas y analiza la rentabilidad.</p>
-    </div>
-    <a class="btn btn-primary btn-icon-text" href="{% url 'sale_create' %}"><i class="bi bi-plus-lg me-1"></i>Nueva venta</a>
-</div>
+{% url 'sale_create' as sale_create_url %}
+{% include 'components/_page_header.html' with page_title='Ventas' page_description='Registra ventas y descuenta automáticamente sus presentaciones del inventario.' page_action_url=sale_create_url page_action_label='Nueva venta' page_action_icon='bi-plus-lg' help_purpose='Registrar lo que vendiste y conservar el vínculo con las existencias.' help_example='Una arroba de pergamino es una presentación de 12,5 kg; una bolsa puede ser de 500 g.' help_step_1='Crea la venta y selecciona la presentación.' help_step_2='Comprueba el stock disponible que aparece junto al producto.' help_step_3='Si falta stock, registra la entrada real según su origen: saldo inicial, cosecha, transformación o compra.' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 cafena-data-table">
+            <caption class="visually-hidden">Ventas registradas</caption>
             <thead class="table-light">
                 <tr>
                     <th>Fecha</th>
@@ -19,7 +15,7 @@
                     <th>Método</th>
                     <th>Nota</th>
                     <th>Unidades</th>
-                    <th>Gramos</th>
+                    <th>Cantidad</th>
                     <th>Total</th>
                     <th>Acciones</th>
                 </tr>
@@ -32,7 +28,7 @@
                         <td>{{ sale.payment_method }}</td>
                         <td>{{ sale.notes|default:'-' }}</td>
                         <td>{{ sale.quantity_units }}</td>
-                        <td>{{ sale.grams_sold|co_grams }}</td>
+                        <td>{{ sale.grams_sold|co_mass }}</td>
                         <td>{{ sale.total|co_currency }}</td>
                         <td class="table-actions">
                             <a class="btn btn-outline-secondary btn-sm icon-btn" href="{% url 'sale_edit' sale.pk %}" title="Editar">
@@ -44,7 +40,7 @@
                         </td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="5" class="text-center">No hay ventas registradas.</td></tr>
+                    <tr><td colspan="8" class="text-center">No hay ventas registradas.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

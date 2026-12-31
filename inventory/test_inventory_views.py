@@ -65,7 +65,7 @@ class InventoryFlowViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Abono operativo')
-        self.assertContains(response, '250,000')
+        self.assertContains(response, '250 g')
         self.assertEqual(response.context['stock_rows'][0]['quantity'], Decimal('250.000'))
         self.assertEqual(response.context['movements'].count(), 1)
 
@@ -110,6 +110,44 @@ class InventoryFlowViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context['form'].non_field_errors())
         self.assertFalse(InventoryMovement.objects.exists())
+
+    def test_purchase_without_existing_expense_creates_one_linked_expense(self):
+        url = reverse('inventory_purchase_create')
+        key = self._form_key(url, 'operation_key')
+        response = self.client.post(url, {
+            'operation_key': key,
+            'expense': '',
+            'product': self.product.pk,
+            'quantity': '100.000',
+            'cost': '300',
+            'purchase_date': '2026-12-30',
+            'notes': 'Compra creada desde el flujo simplificado',
+        })
+
+        self.assertRedirects(response, reverse('inventory_list'))
+        movement = InventoryMovement.objects.get(operation_key=key)
+        self.assertIsNotNone(movement.expense)
+        self.assertEqual(movement.expense.amount, 300)
+        self.assertEqual(movement.expense.date.isoformat(), '2026-12-30')
+        self.assertEqual(movement.expense.inventory_movements.count(), 1)
+
+    def test_purchase_rejects_fractional_pesos_before_creating_expense(self):
+        url = reverse('inventory_purchase_create')
+        key = self._form_key(url, 'operation_key')
+        response = self.client.post(url, {
+            'operation_key': key,
+            'expense': '',
+            'product': self.product.pk,
+            'quantity': '100.000',
+            'cost': '300.50',
+            'purchase_date': '2026-12-30',
+            'notes': '',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('pesos colombianos completos', response.context['form']['cost'].errors[0])
+        self.assertFalse(InventoryMovement.objects.exists())
+        self.assertEqual(Expense.objects.count(), 1)
 
     def test_positive_adjustment_is_idempotent(self):
         url = reverse('inventory_adjustment_create')

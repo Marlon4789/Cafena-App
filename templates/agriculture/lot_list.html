@@ -4,7 +4,7 @@
 
 {% block content %}
 {% url 'lot_create' as lot_create_url %}
-{% include 'components/_page_header.html' with page_title='Lotes' page_description='Las parcelas de tus fincas.' page_action_url=lot_create_url page_action_label='Nuevo lote' page_action_icon='bi-plus-lg' %}
+{% include 'components/_page_header.html' with page_title='Lotes' page_description='Las parcelas de tus fincas.' page_action_url=lot_create_url page_action_label='Nuevo lote' page_action_icon='bi-plus-lg' help_purpose='Dividir una finca en parcelas que puedas seguir por separado.' help_example='Lote La Loma, 2,5 ha y 3.200 árboles.' help_step_1='Escoge la finca.' help_step_2='Escribe el nombre, código y área.' help_step_3='Crea un ciclo para comenzar el seguimiento.' %}
 <div class="card shadow-sm">
     {% if lots %}
         {% include 'components/_table_scroll_hint.html' %}

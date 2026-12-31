@@ -3,7 +3,7 @@
 
 {% block content %}
 {% url 'product_create' as product_create_url %}
-{% include 'components/_page_header.html' with page_title='Productos' page_description='Gestiona productos, costos y márgenes de los cafés.' page_action_url=product_create_url page_action_label='Nuevo producto' page_action_icon='bi-plus-lg' %}
+{% include 'components/_page_header.html' with page_title='Productos' page_description='Gestiona productos, presentaciones, costos y márgenes.' page_action_url=product_create_url page_action_label='Nuevo producto' page_action_icon='bi-plus-lg' help_purpose='Crear las presentaciones que compras, transformas o vendes.' help_example='Café molido en bolsas de 500 g o pergamino en arrobas de 12,5 kg.' help_step_1='Define la etapa y unidad del producto.' help_step_2='Marca si se vende y cuál es su presentación comercial.' help_step_3='Archiva un producto cuando ya no lo uses; su historial no se borra.' %}
 <div class="card shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 cafena-data-table">
@@ -22,7 +22,7 @@
             <tbody>
                 {% for product in products %}
                     {% url 'product_edit' product.pk as product_edit_url %}
-                    {% url 'product_delete' product.pk as product_delete_url %}
+                    {% if product.active %}{% url 'product_archive' product.pk as product_archive_url %}{% endif %}
                     <tr>
                         <td>{{ product.name }}</td>
                         <td>{{ product.sale_unit_quantity|default_if_none:"—" }} {{ product.get_base_unit_display|default:"" }}</td>
@@ -30,8 +30,8 @@
                         <td>{% if product.production_cost is None %}—{% else %}{{ product.production_cost|co_currency }}{% endif %}</td>
                         <td>{% if product.profit_per_unit is None %}—{% else %}{{ product.profit_per_unit|co_currency }}{% endif %}</td>
                         <td>{% if product.margin_percentage is None %}—{% else %}{{ product.margin_percentage }} %{% endif %}</td>
-                        <td>{{ product.active|yesno:'Sí,No' }}</td>
-                        <td>{% include 'components/_table_actions.html' with edit_url=product_edit_url delete_url=product_delete_url action_subject=product.name %}</td>
+                        <td>{% if product.active %}Disponible{% else %}Archivado{% endif %}</td>
+                        <td>{% include 'components/_table_actions.html' with edit_url=product_edit_url archive_url=product_archive_url action_subject=product.name %}</td>
                     </tr>
                 {% empty %}
                     <tr>

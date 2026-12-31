@@ -1,8 +1,12 @@
 import uuid
+from datetime import datetime, time
 
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
+from expenses.models import Expense, ExpenseCategory
 from inventory.forms import InventoryAdjustmentForm, InventoryFilterForm, PurchaseReceiptForm
 from inventory.models import InventoryEntry, InventoryMovement
 from inventory.purchases import PurchaseReceiptError, receive_purchase
@@ -55,17 +59,31 @@ def purchase_create(request):
         form = PurchaseReceiptForm(request.POST)
         if form.is_valid():
             operation_key = str(form.cleaned_data['operation_key'])
-            already_exists = InventoryMovement.objects.filter(operation_key=operation_key).exists()
             try:
-                receive_purchase(
-                    form.cleaned_data['expense'],
-                    form.cleaned_data['product'],
-                    form.cleaned_data['quantity'],
-                    cost=form.cleaned_data['cost'],
-                    operation_key=operation_key,
-                    created_by=request.user,
-                    notes=form.cleaned_data['notes'],
-                )
+                with transaction.atomic():
+                    existing = InventoryMovement.objects.filter(operation_key=operation_key).first()
+                    already_exists = existing is not None
+                    expense = existing.expense if existing else form.cleaned_data['expense']
+                    if expense is None:
+                        category, _ = ExpenseCategory.objects.get_or_create(name='Compras de inventario')
+                        expense = Expense.objects.create(
+                            date=form.cleaned_data['purchase_date'] or timezone.localdate(),
+                            category=category,
+                            description=f"Compra de {form.cleaned_data['product'].name}",
+                            amount=int(form.cleaned_data['cost']),
+                        )
+                    receive_purchase(
+                        expense,
+                        form.cleaned_data['product'],
+                        form.cleaned_data['quantity'],
+                        cost=form.cleaned_data['cost'],
+                        operation_key=operation_key,
+                        occurred_at=timezone.make_aware(datetime.combine(
+                            form.cleaned_data['purchase_date'] or timezone.localdate(), time.min,
+                        )),
+                        created_by=request.user,
+                        notes=form.cleaned_data['notes'],
+                    )
             except PurchaseReceiptError as exc:
                 form.add_error(None, str(exc))
             else:

@@ -1,24 +1,32 @@
-{% if view_url or edit_url or delete_url or extra_action_url %}
+{% if view_url or edit_url or delete_url or archive_url or extra_action_url %}
     <div class="table-actions cafena-table-actions">
         {% if extra_action_url %}
-            <a class="btn btn-outline-primary btn-sm cafena-action-button" href="{{ extra_action_url }}" aria-label="{{ extra_action_label }}{% if action_subject %}: {{ action_subject }}{% endif %}">
+            <a class="btn btn-outline-primary btn-sm cafena-action-button" href="{{ extra_action_url }}" data-cafena-partial aria-label="{{ extra_action_label }}{% if action_subject %}: {{ action_subject }}{% endif %}">
                 {% if extra_action_icon %}<i class="bi {{ extra_action_icon }}" aria-hidden="true"></i>{% endif %}<span>{{ extra_action_label }}</span>
             </a>
         {% endif %}
         {% if view_url %}
-            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{{ view_url }}" aria-label="Ver{% if action_subject %}: {{ action_subject }}{% endif %}" title="Ver">
+            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{{ view_url }}" data-cafena-partial aria-label="Ver{% if action_subject %}: {{ action_subject }}{% endif %}" title="Ver">
                 <i class="bi bi-eye" aria-hidden="true"></i>
             </a>
         {% endif %}
         {% if edit_url %}
-            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{{ edit_url }}" aria-label="Editar{% if action_subject %}: {{ action_subject }}{% endif %}" title="Editar">
+            <a class="btn btn-outline-secondary btn-sm icon-btn" href="{{ edit_url }}" data-cafena-partial aria-label="Editar{% if action_subject %}: {{ action_subject }}{% endif %}" title="Editar">
                 <i class="bi bi-pencil-fill" aria-hidden="true"></i>
             </a>
         {% endif %}
         {% if delete_url %}
-            <a class="btn btn-outline-danger btn-sm icon-btn" href="{{ delete_url }}" aria-label="Eliminar{% if action_subject %}: {{ action_subject }}{% endif %}" title="Eliminar">
+            <a class="btn btn-outline-danger btn-sm icon-btn" href="{{ delete_url }}" data-cafena-partial aria-label="Eliminar{% if action_subject %}: {{ action_subject }}{% endif %}" title="Eliminar">
                 <i class="bi bi-trash-fill" aria-hidden="true"></i>
             </a>
+        {% endif %}
+        {% if archive_url %}
+            <form method="post" action="{{ archive_url }}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-outline-warning btn-sm cafena-action-button" type="submit" aria-label="Archivar{% if action_subject %}: {{ action_subject }}{% endif %}">
+                    <i class="bi bi-archive" aria-hidden="true"></i><span>Archivar</span>
+                </button>
+            </form>
         {% endif %}
     </div>
 {% endif %}

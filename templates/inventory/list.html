@@ -6,7 +6,7 @@
 {% block content %}
 {% url 'inventory_purchase_create' as purchase_url %}
 {% url 'inventory_adjustment_create' as adjustment_url %}
-{% include 'components/_page_header.html' with page_title='Inventario operativo' page_description='Existencias y movimientos calculados desde el libro mayor operativo.' page_action_url=purchase_url page_action_label='Registrar compra' page_action_icon='bi-box-arrow-in-down' %}
+{% include 'components/_page_header.html' with page_title='Inventario' page_description='Consulta lo que tienes disponible y registra compras o ajustes.' page_action_url=purchase_url page_action_label='Registrar compra' page_action_icon='bi-box-arrow-in-down' help_purpose='Ver las existencias y el historial que las explica.' help_example='Una compra de 12,5 kg de pergamino aumenta la existencia en 12,5 kg.' help_step_1='Revisa la existencia actual por producto.' help_step_2='Usa Registrar compra para una entrada real.' help_step_3='Usa Ajuste solo después de comparar con un conteo físico.' %}
 
 <div class="d-flex flex-wrap gap-2 mb-3">
     <a class="btn btn-outline-primary btn-icon-text" href="{{ adjustment_url }}">
@@ -29,7 +29,7 @@
                         <tr>
                             <td>{{ row.product.name }}</td>
                             <td>{{ row.product.get_item_type_display|default:'—' }}</td>
-                            <td>{{ row.quantity }}</td>
+                            <td>{% if row.product.base_unit == 'G' %}{{ row.quantity|co_mass }}{% else %}{{ row.quantity }} {{ row.product.get_base_unit_display|default:'' }}{% endif %}</td>
                             <td>{{ row.product.get_base_unit_display|default:'—' }}</td>
                         </tr>
                     {% endfor %}
@@ -67,7 +67,7 @@
                             <td>{{ movement.occurred_at|date:'Y-m-d H:i' }}</td>
                             <td>{{ movement.product.name }}</td>
                             <td>{{ movement.get_movement_type_display }}</td>
-                            <td>{{ movement.quantity }} {{ movement.product.get_base_unit_display|default:'' }}</td>
+                            <td>{% if movement.product.base_unit == 'G' %}{{ movement.quantity|co_mass }}{% else %}{{ movement.quantity }} {{ movement.product.get_base_unit_display|default:'' }}{% endif %}</td>
                             <td>{% if movement.unit_cost is None %}<span class="text-muted">Sin costo</span>{% else %}{{ movement.unit_cost|co_currency }}{% endif %}</td>
                             <td>{% if movement.expense %}Gasto: {{ movement.expense.description|default:'sin descripción' }}{% elif movement.activity_input %}Actividad agrícola{% elif movement.harvest %}Cosecha{% elif movement.production_batch %}Lote de producción{% elif movement.sale_item %}Venta{% else %}{{ movement.reason|default:'—' }}{% endif %}</td>
                         </tr>

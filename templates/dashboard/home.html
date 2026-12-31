@@ -18,6 +18,12 @@
                 </select>
             </form>
         </div>
+        <div class="cafena-quick-actions" aria-label="Acciones rápidas">
+            <a class="btn btn-primary btn-sm" href="{% url 'activity_create' %}" data-cafena-partial><i class="bi bi-flower1 me-1" aria-hidden="true"></i>Registrar labor</a>
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'inventory_purchase_create' %}" data-cafena-partial><i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Registrar compra</a>
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'sale_create' %}" data-cafena-partial><i class="bi bi-receipt me-1" aria-hidden="true"></i>Registrar venta</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'expense_create' %}" data-cafena-partial><i class="bi bi-wallet2 me-1" aria-hidden="true"></i>Registrar gasto</a>
+        </div>
     </div>
     <div class="row g-2 dashboard-primary-grid">
     <div class="col-md-6 col-xl-4">

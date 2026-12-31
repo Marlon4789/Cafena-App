@@ -2,10 +2,12 @@
 {% block content %}
 <div class="card shadow-sm">
     <div class="card-body">
-        <h2 class="h5 mb-4">{{ title }}</h2>
+        <h1 class="h4 mb-2">{{ title }}</h1>
+        {% include 'components/_context_help.html' with help_purpose='Registrar un gasto y dejarlo disponible para relacionarlo con una compra cuando corresponda.' help_example='Finca: jornales o fertilizante. General: internet, transporte o administración.' help_step_1='Escoge la categoría que ya usa tu operación.' help_step_2='Escribe una descripción que puedas reconocer después.' help_step_3='Guarda el valor total pagado en pesos colombianos.' %}
         <form method="post" novalidate>
             {% csrf_token %}
-            {{ form.as_p }}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form.visible_fields %}{% include 'components/_form_field.html' with field=field %}{% endfor %}
             <button class="btn btn-primary btn-icon-text" type="submit"><i class="bi bi-save me-1"></i>Guardar</button>
             <a class="btn btn-secondary" href="{% url 'expense_list' %}">Cancelar</a>
         </form>

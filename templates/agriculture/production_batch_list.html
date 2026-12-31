@@ -4,7 +4,7 @@
 
 {% block content %}
 {% url 'production_batch_create' as create_url %}
-{% include 'components/_page_header.html' with page_title='Lotes de producción' page_description='Transformaciones registradas con cantidades, costo derivado y trazabilidad.' page_action_url=create_url page_action_label='Nueva transformación' page_action_icon='bi-arrow-repeat' %}
+{% include 'components/_page_header.html' with page_title='Lotes de producción' page_description='Transformaciones registradas con cantidades, costo derivado y trazabilidad.' page_action_url=create_url page_action_label='Nueva transformación' page_action_icon='bi-arrow-repeat' help_purpose='Convertir café de una etapa a otra sin perder su origen.' help_example='Transformar 100 kg de cereza en 20 kg de pergamino.' help_step_1='Selecciona el café de entrada y su cantidad.' help_step_2='Indica el producto de salida y los gramos obtenidos.' help_step_3='El costo se deriva de las capas FIFO; no se inventa.' %}
 
 <div class="card shadow-sm">
     {% if batches %}

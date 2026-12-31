@@ -4,7 +4,7 @@
 
 {% block content %}
 {% url 'farm_create' as farm_create_url %}
-{% include 'components/_page_header.html' with page_title='Fincas' page_description='Tus fincas o unidades productivas.' page_action_url=farm_create_url page_action_label='Nueva finca' page_action_icon='bi-plus-lg' %}
+{% include 'components/_page_header.html' with page_title='Fincas' page_description='Tus fincas o unidades productivas.' page_action_url=farm_create_url page_action_label='Nueva finca' page_action_icon='bi-plus-lg' help_purpose='Crear y consultar tus fincas cafeteras.' help_example='Finca El Mirador, en Pitalito, Huila.' help_step_1='Registra el nombre y la ubicación.' help_step_2='Crea luego sus lotes.' help_step_3='Desde los lotes podrás abrir ciclos y actividades.' %}
 <div class="card shadow-sm">
     {% if farms %}
         {% include 'components/_table_scroll_hint.html' %}

@@ -16,9 +16,9 @@
         </a>
 
         <nav class="app-navigation" aria-label="Navegación principal">
-            <p class="app-nav-label">General</p>
+            <p class="app-nav-label">Inicio</p>
             {% if user.is_staff %}
-                <a class="app-nav-link {% if request.resolver_match.url_name == 'dashboard_home' %}is-active{% endif %}" href="{% url 'dashboard_home' %}"{% if request.resolver_match.url_name == 'dashboard_home' %} aria-current="page"{% endif %}>
+                <a class="app-nav-link {% if request.resolver_match.url_name == 'dashboard_home' %}is-active{% endif %}" href="{% url 'dashboard_home' %}" data-cafena-partial data-cafena-full{% if request.resolver_match.url_name == 'dashboard_home' %} aria-current="page"{% endif %}>
                     <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span>
                 </a>
             {% endif %}
@@ -32,7 +32,6 @@
                 <a class="app-nav-link {% if request.resolver_match.url_name == 'crop_cycle_list' or request.resolver_match.url_name == 'crop_cycle_create' or request.resolver_match.url_name == 'crop_cycle_edit' %}is-active{% endif %}"{% if request.resolver_match.url_name == 'crop_cycle_list' or request.resolver_match.url_name == 'crop_cycle_create' or request.resolver_match.url_name == 'crop_cycle_edit' %} aria-current="page"{% endif %} href="{% url 'crop_cycle_list' %}">Ciclos<i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                 </a>
 
-                <p class="app-nav-label">Producción</p>
                 <a class="app-nav-link {% if request.resolver_match.url_name == 'activity_list' or request.resolver_match.url_name == 'activity_create' or request.resolver_match.url_name == 'activity_edit' %}is-active{% endif %}"{% if request.resolver_match.url_name == 'activity_list' or request.resolver_match.url_name == 'activity_create' or request.resolver_match.url_name == 'activity_edit' %} aria-current="page"{% endif %} href="{% url 'activity_list' %}">Actividades<i class="bi bi-flower1" aria-hidden="true"></i>
                 </a>
                 <a class="app-nav-link {% if request.resolver_match.url_name == 'harvest_list' or request.resolver_match.url_name == 'harvest_create' or request.resolver_match.url_name == 'harvest_inventory_register' %}is-active{% endif %}" href="{% url 'harvest_list' %}"{% if request.resolver_match.url_name == 'harvest_list' or request.resolver_match.url_name == 'harvest_create' or request.resolver_match.url_name == 'harvest_inventory_register' %} aria-current="page"{% endif %}>
@@ -46,13 +45,12 @@
             {% endif %}
 
             {% if user.is_staff %}
-                <p class="app-nav-label">Operación</p>
+                <p class="app-nav-label">Café y productos</p>
                 <a class="app-nav-link {% if request.resolver_match.url_name == 'inventory_list' %}is-active{% endif %}" href="{% url 'inventory_list' %}"{% if request.resolver_match.url_name == 'inventory_list' %} aria-current="page"{% endif %}>
                     <i class="bi bi-box-seam" aria-hidden="true"></i><span>Inventario</span>
                 </a>
 
-                <p class="app-nav-label">Comercial</p>
-                <a class="app-nav-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_delete' %}is-active{% endif %}" href="{% url 'product_list' %}"{% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_delete' %} aria-current="page"{% endif %}>
+                <a class="app-nav-link {% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_archive' or request.resolver_match.url_name == 'product_delete' %}is-active{% endif %}" href="{% url 'product_list' %}"{% if request.resolver_match.url_name == 'product_list' or request.resolver_match.url_name == 'product_create' or request.resolver_match.url_name == 'product_edit' or request.resolver_match.url_name == 'product_archive' or request.resolver_match.url_name == 'product_delete' %} aria-current="page"{% endif %}>
                     <i class="bi bi-tags" aria-hidden="true"></i><span>Productos</span>
                 </a>
                 <a class="app-nav-link {% if request.resolver_match.url_name == 'sale_list' or request.resolver_match.url_name == 'sale_create' or request.resolver_match.url_name == 'sale_edit' or request.resolver_match.url_name == 'sale_delete' %}is-active{% endif %}" href="{% url 'sale_list' %}"{% if request.resolver_match.url_name == 'sale_list' or request.resolver_match.url_name == 'sale_create' or request.resolver_match.url_name == 'sale_edit' or request.resolver_match.url_name == 'sale_delete' %} aria-current="page"{% endif %}>

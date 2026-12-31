@@ -40,7 +40,14 @@ def sale_create(request):
                     operation_key=form.cleaned_data['operation_key'],
                     actor=request.user if request.user.is_authenticated else None,
                 )
-            except (SalesOperationError, InventoryOperationError) as exc:
+            except InventoryOperationError as exc:
+                form.add_error(
+                    None,
+                    f'{exc} Registra la entrada real que corresponda al origen del café: saldo inicial, '
+                    'cosecha, transformación o compra. No crees una compra ficticia para completar el stock; '
+                    'los datos de esta venta se conservaron para que puedas corregirla.',
+                )
+            except SalesOperationError as exc:
                 form.add_error(None, str(exc))
             else:
                 message = 'Venta registrada e inventario actualizado.' if created else 'Esta venta ya había sido registrada.'

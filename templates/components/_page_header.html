@@ -6,8 +6,11 @@
         {% endif %}
     </div>
     {% if page_action_url and page_action_label %}
-        <a class="btn btn-primary btn-icon-text" href="{{ page_action_url }}">
+        <a class="btn btn-primary btn-icon-text" href="{{ page_action_url }}" data-cafena-partial>
             {% if page_action_icon %}<i class="bi {{ page_action_icon }} me-1" aria-hidden="true"></i>{% endif %}{{ page_action_label }}
         </a>
     {% endif %}
 </div>
+{% if help_purpose %}
+    {% include 'components/_context_help.html' %}
+{% endif %}

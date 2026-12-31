@@ -2,9 +2,10 @@
 
 {% block content %}
 {% url 'harvest_create' as harvest_create_url %}
-{% include 'components/_page_header.html' with page_title='Cosechas' page_description='Las cosechas pendientes aún no han ingresado al inventario.' page_action_url=harvest_create_url page_action_label='Nueva cosecha' %}
+{% include 'components/_page_header.html' with page_title='Cosechas' page_description='Registra la cosecha y luego confirma cuántos kilos entraron al inventario.' page_action_url=harvest_create_url page_action_label='Nueva cosecha' page_action_icon='bi-plus-lg' help_purpose='Dejar constancia de una cosecha y convertir su cantidad real en existencia.' help_example='Cosechaste 100 kg de café cereza el 10 de octubre.' help_step_1='Registra la fecha y el ciclo.' help_step_2='En el segundo paso selecciona café cereza y los kilos.' help_step_3='La cosecha no inventa un costo; queda como costo no disponible si no existe una capa con costo.' %}
 <div class="card shadow-sm">
-    <div class="table-responsive">
+    {% if harvests %}{% include 'components/_table_scroll_hint.html' %}{% endif %}
+    {% if harvests %}<div class="table-responsive">
         <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
@@ -37,15 +38,11 @@
                             {% endif %}
                         </td>
                     </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="6" class="p-0">
-                            {% include 'components/_empty_state.html' with empty_icon='bi-basket2' empty_title='Aún no hay cosechas.' empty_description='Registra una cosecha para asociarla a un ciclo y confirmar su entrada al inventario.' empty_action_url=harvest_create_url empty_action_label='Crear cosecha' empty_action_icon='bi-plus-lg' %}
-                        </td>
-                    </tr>
                 {% endfor %}
             </tbody>
         </table>
-    </div>
+    </div>{% else %}
+        {% include 'components/_empty_state.html' with empty_icon='bi-basket2' empty_title='Aún no hay cosechas.' empty_description='Registra una cosecha para asociarla a un ciclo y confirmar su entrada al inventario.' empty_action_url=harvest_create_url empty_action_label='Crear cosecha' empty_action_icon='bi-plus-lg' %}
+    {% endif %}
 </div>
 {% endblock %}

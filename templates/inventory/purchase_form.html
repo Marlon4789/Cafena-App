@@ -8,9 +8,9 @@
     <div class="col-12 col-xl-8">
         <section class="card shadow-sm" aria-labelledby="purchase-title">
             <div class="card-body">
-                <h1 id="purchase-title" class="h4 mb-2">Registrar compra en inventario</h1>
-                <p class="text-muted">Selecciona un gasto existente. No se crea ni se modifica el gasto: se genera una capa PURCHASE_IN con su costo real.</p>
-                {% if not has_expenses %}<div class="alert alert-warning" role="alert">No hay gastos existentes para vincular esta compra.</div>{% endif %}
+                <h1 id="purchase-title" class="h4 mb-2">Registrar una compra</h1>
+                <p class="text-muted">Ingresa lo que compraste y cuánto pagaste. Si no eliges un gasto existente, Cafena creará el gasto y la entrada de inventario en un solo paso.</p>
+                {% include 'components/_context_help.html' with help_purpose='Registrar una compra real y dejar disponible el producto en existencias.' help_example='Compraste 50 kg de fertilizante por $180.000 el 10 de enero.' help_step_1='Selecciona el producto y escribe la cantidad en su unidad base.' help_step_2='Escribe el costo total y la fecha de compra.' help_step_3='Elige un gasto existente solo si ya lo registraste; de lo contrario se crea automáticamente.' %}
                 {% if not has_products %}<div class="alert alert-warning" role="alert">No hay productos activos con control de inventario.</div>{% endif %}
                 <form method="post" novalidate>
                     {% csrf_token %}

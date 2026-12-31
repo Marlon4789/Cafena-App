@@ -2,9 +2,10 @@
 
 {% block content %}
 {% url 'activity_create' as activity_create_url %}
-{% include 'components/_page_header.html' with page_title='Actividades' page_description='Las labores realizadas en cada ciclo de cultivo.' page_action_url=activity_create_url page_action_label='Nueva actividad' page_action_icon='bi-plus-lg' %}
+{% include 'components/_page_header.html' with page_title='Actividades' page_description='Las labores realizadas en cada ciclo de cultivo.' page_action_url=activity_create_url page_action_label='Nueva actividad' page_action_icon='bi-plus-lg' help_purpose='Anotar las labores realizadas y consultar sus consumos y costos.' help_example='Fertilización del lote L-01 el 1 de marzo.' help_step_1='Selecciona el ciclo.' help_step_2='Indica qué labor hiciste y cuándo.' help_step_3='Abre Ver para registrar insumos o mano de obra.' %}
 <div class="card shadow-sm">
-    <div class="table-responsive">
+    {% if activities %}{% include 'components/_table_scroll_hint.html' %}{% endif %}
+    {% if activities %}<div class="table-responsive">
         <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
@@ -30,15 +31,11 @@
                         <td>{{ activity.notes|default:"—"|truncatechars:50 }}</td>
                         <td>{% include 'components/_table_actions.html' with view_url=activity_detail_url edit_url=activity_edit_url action_subject=activity.get_activity_type_display %}</td>
                     </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="7" class="p-0">
-                            {% include 'components/_empty_state.html' with empty_icon='bi-flower1' empty_title='Aún no has registrado actividades.' empty_description='Registra la primera labor realizada en un ciclo de cultivo.' empty_action_url=activity_create_url empty_action_label='Crear actividad' empty_action_icon='bi-plus-lg' %}
-                        </td>
-                    </tr>
                 {% endfor %}
             </tbody>
         </table>
-    </div>
+    </div>{% else %}
+        {% include 'components/_empty_state.html' with empty_icon='bi-flower1' empty_title='Aún no has registrado actividades.' empty_description='Registra la primera labor realizada en un ciclo de cultivo.' empty_action_url=activity_create_url empty_action_label='Crear actividad' empty_action_icon='bi-plus-lg' %}
+    {% endif %}
 </div>
 {% endblock %}

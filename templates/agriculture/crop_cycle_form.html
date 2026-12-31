@@ -2,7 +2,8 @@
 {% block content %}
 <div class="card shadow-sm">
     <div class="card-body">
-        <h2 class="h5 mb-4">{{ title }}</h2>
+        <h1 class="h4 mb-2">{{ title }}</h1>
+        {% include 'components/_context_help.html' with help_purpose='Abrir o actualizar el periodo productivo de un lote.' help_example='Ciclo nuevo de La Loma que comienza el 15 de enero.' help_step_1='Selecciona el lote.' help_step_2='Elige el tipo de ciclo y la fecha de inicio.' help_step_3='Agrega una fecha final solo cuando el ciclo haya terminado.' %}
         {% if not has_lots %}
             <div class="alert alert-warning" role="alert">
                 Primero registra un lote para poder crear ciclos de cultivo.
@@ -10,11 +11,12 @@
             </div>
             <a class="btn btn-secondary" href="{% url 'crop_cycle_list' %}">Volver</a>
         {% else %}
+            {% url 'crop_cycle_list' as crop_cycle_list_url %}
             <form method="post" novalidate>
                 {% csrf_token %}
-                {{ form.as_p }}
-                <button class="btn btn-primary btn-icon-text" type="submit"><i class="bi bi-save me-1"></i>Guardar</button>
-                <a class="btn btn-secondary" href="{% url 'crop_cycle_list' %}">Cancelar</a>
+                {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                {% for field in form.visible_fields %}{% include 'components/_form_field.html' with field=field %}{% endfor %}
+                {% include 'components/_form_actions.html' with submit_label='Guardar ciclo' submit_icon='bi-save' cancel_url=crop_cycle_list_url cancel_label='Cancelar' %}
             </form>
         {% endif %}
     </div>

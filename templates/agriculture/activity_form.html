@@ -2,7 +2,8 @@
 {% block content %}
 <div class="card shadow-sm">
     <div class="card-body">
-        <h2 class="h5 mb-4">{{ title }}</h2>
+        <h1 class="h4 mb-2">{{ title }}</h1>
+        {% include 'components/_context_help.html' with help_purpose='Registrar una labor hecha en un ciclo de cultivo.' help_example='Fertilización del lote La Loma el 1 de marzo.' help_step_1='Escoge el ciclo.' help_step_2='Indica la labor y la fecha.' help_step_3='Después podrás registrar sus insumos y mano de obra.' %}
         {% if not has_cycles %}
             <div class="alert alert-warning" role="alert">
                 Primero registra un ciclo de cultivo para poder crear actividades.
@@ -10,11 +11,12 @@
             </div>
             <a class="btn btn-secondary" href="{% url 'activity_list' %}">Volver</a>
         {% else %}
+            {% url 'activity_list' as activity_list_url %}
             <form method="post" novalidate>
                 {% csrf_token %}
-                {{ form.as_p }}
-                <button class="btn btn-primary btn-icon-text" type="submit"><i class="bi bi-save me-1"></i>Guardar</button>
-                <a class="btn btn-secondary" href="{% url 'activity_list' %}">Cancelar</a>
+                {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+                {% for field in form.visible_fields %}{% include 'components/_form_field.html' with field=field %}{% endfor %}
+                {% include 'components/_form_actions.html' with submit_label='Guardar actividad' submit_icon='bi-save' cancel_url=activity_list_url cancel_label='Cancelar' %}
             </form>
         {% endif %}
     </div>

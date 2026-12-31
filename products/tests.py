@@ -346,6 +346,19 @@ class ProductDeletionTests(TestCase):
         self.assertRedirects(response, reverse('product_list'))
         self.assertFalse(Product.objects.filter(pk=product.pk).exists())
 
+    def test_product_can_be_archived_without_deleting_its_history(self):
+        product = self.make_sellable_product()
+        movement = InventoryService.record_incoming(
+            product, 500, movement_type=InventoryMovement.MovementType.OPENING_BALANCE_IN,
+        )
+
+        response = self.client.post(reverse('product_archive', args=[product.pk]))
+
+        self.assertRedirects(response, reverse('product_list'))
+        product.refresh_from_db()
+        self.assertFalse(product.active)
+        self.assertTrue(InventoryMovement.objects.filter(pk=movement.pk, product=product).exists())
+
     def test_product_with_sale_item_cannot_be_deleted(self):
         product = self.make_sellable_product()
         sale = Sale.objects.create(payment_method='Efectivo')

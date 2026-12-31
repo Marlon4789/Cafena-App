@@ -2,9 +2,10 @@
 
 {% block content %}
 {% url 'crop_cycle_create' as crop_cycle_create_url %}
-{% include 'components/_page_header.html' with page_title='Ciclos de cultivo' page_description='El historial productivo de cada lote.' page_action_url=crop_cycle_create_url page_action_label='Nuevo ciclo' page_action_icon='bi-plus-lg' %}
+{% include 'components/_page_header.html' with page_title='Ciclos de cultivo' page_description='El historial productivo de cada lote.' page_action_url=crop_cycle_create_url page_action_label='Nuevo ciclo' page_action_icon='bi-plus-lg' help_purpose='Organizar las etapas de producción de cada lote.' help_example='Un lote puede tener un ciclo de renovación iniciado en enero de 2026.' help_step_1='Selecciona el lote.' help_step_2='Indica el tipo y la fecha de inicio.' help_step_3='Cierra el ciclo solo cuando termine.' %}
 <div class="card shadow-sm">
-    <div class="table-responsive">
+    {% if cycles %}{% include 'components/_table_scroll_hint.html' %}{% endif %}
+    {% if cycles %}<div class="table-responsive">
         <table class="table table-hover align-middle mb-0 cafena-data-table">
             <thead class="table-light">
                 <tr>
@@ -29,15 +30,11 @@
                         <td>{% if cycle.end_date %}Cerrado{% else %}Abierto{% endif %}</td>
                         <td>{% include 'components/_table_actions.html' with edit_url=crop_cycle_edit_url action_subject=cycle.get_cycle_type_display %}</td>
                     </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="7" class="p-0">
-                            {% include 'components/_empty_state.html' with empty_icon='bi-arrow-repeat' empty_title='Aún no has registrado ciclos de cultivo.' empty_description='Crea un ciclo para comenzar a organizar la producción de tus lotes.' empty_action_url=crop_cycle_create_url empty_action_label='Crear ciclo' empty_action_icon='bi-plus-lg' %}
-                        </td>
-                    </tr>
                 {% endfor %}
             </tbody>
         </table>
-    </div>
+    </div>{% else %}
+        {% include 'components/_empty_state.html' with empty_icon='bi-arrow-repeat' empty_title='Aún no has registrado ciclos de cultivo.' empty_description='Crea un ciclo para comenzar a organizar la producción de tus lotes.' empty_action_url=crop_cycle_create_url empty_action_label='Crear ciclo' empty_action_icon='bi-plus-lg' %}
+    {% endif %}
 </div>
 {% endblock %}

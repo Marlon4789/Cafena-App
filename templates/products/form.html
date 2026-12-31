@@ -2,10 +2,12 @@
 {% block content %}
 <div class="card shadow-sm">
     <div class="card-body">
-        <h2 class="h5 mb-4">{{ title }}</h2>
+        <h1 class="h4 mb-2">{{ title }}</h1>
+        {% include 'components/_context_help.html' with help_purpose='Definir un producto y su presentación comercial.' help_example='Para una bolsa de café molido, usa 500 g como contenido y marca que es vendible.' help_step_1='Elige el tipo de producto y la unidad base.' help_step_2='Completa la presentación y el precio si lo vas a vender.' help_step_3='Desmarca Disponible para archivarlo sin borrar su historial.' %}
         <form method="post" novalidate>
             {% csrf_token %}
-            {{ form.as_p }}
+            {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form.visible_fields %}{% include 'components/_form_field.html' with field=field %}{% endfor %}
             <button class="btn btn-primary btn-icon-text" type="submit"><i class="bi bi-save me-1"></i>Guardar</button>
             <a class="btn btn-secondary" href="{% url 'product_list' %}">Cancelar</a>
         </form>

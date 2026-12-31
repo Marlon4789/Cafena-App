@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 
 from expenses.models import Expense
 from inventory.models import InventoryMovement
@@ -31,9 +32,10 @@ class PurchaseReceiptForm(forms.Form):
     operation_key = forms.UUIDField(widget=forms.HiddenInput)
     expense = forms.ModelChoiceField(
         queryset=Expense.objects.none(),
-        label='Gasto existente',
-        empty_label='Selecciona el gasto que financia la compra',
-        help_text='El gasto no se modifica; solo se asigna parte de su valor a esta entrada.',
+        label='Gasto ya registrado (opcional)',
+        required=False,
+        empty_label='La compra creará un gasto automáticamente',
+        help_text='Elige un gasto si ya lo registraste. Si lo dejas vacío, Cafena creará uno por el costo total.',
     )
     product = forms.ModelChoiceField(
         queryset=Product.objects.none(),
@@ -48,18 +50,24 @@ class PurchaseReceiptForm(forms.Form):
         widget=forms.NumberInput(attrs={'min': '0.001', 'step': '0.001'}),
     )
     cost = forms.DecimalField(
-        label='Costo asignado (COP)',
-        required=False,
+        label='Costo total de la compra (COP)',
+        required=True,
         max_digits=14,
         decimal_places=2,
         min_value=Decimal('0.01'),
-        help_text='Opcional. Si lo omites, se asigna el saldo pendiente del gasto.',
+        help_text='Es el valor total pagado, no el costo por gramo.',
         widget=forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
     )
     notes = forms.CharField(
         label='Observaciones',
         required=False,
         widget=forms.Textarea(attrs={'rows': 3}),
+    )
+    purchase_date = forms.DateField(
+        label='Fecha de compra',
+        required=False,
+        initial=timezone.localdate,
+        widget=forms.DateInput(attrs={'type': 'date'}),
     )
 
     def __init__(self, *args, **kwargs):
@@ -69,6 +77,14 @@ class PurchaseReceiptForm(forms.Form):
             is_stock_tracked=True,
             active=True,
         ).order_by('name')
+
+    def clean_cost(self):
+        cost = self.cleaned_data['cost']
+        if cost != cost.to_integral_value():
+            raise forms.ValidationError(
+                'Usa pesos colombianos completos. El costo total no puede tener centavos.',
+            )
+        return cost
 
 
 class InventoryAdjustmentForm(forms.Form):

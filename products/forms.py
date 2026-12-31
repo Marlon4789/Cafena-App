@@ -16,3 +16,24 @@ class ProductForm(forms.ModelForm):
         widgets = {
             'description': forms.Textarea(attrs={'rows': 3}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        labels = {
+            'name': 'Nombre del producto',
+            'description': 'Descripción (opcional)',
+            'item_type': 'Tipo de producto',
+            'coffee_stage': 'Etapa del café',
+            'base_unit': 'Unidad base',
+            'sale_unit_quantity': 'Contenido por presentación',
+            'is_sellable': '¿Se puede vender?',
+            'is_stock_tracked': '¿Controlar inventario?',
+            'sale_price': 'Precio por presentación (COP)',
+            'production_cost': 'Costo histórico (COP, opcional)',
+            'active': 'Disponible para nuevas operaciones',
+        }
+        for name, label in labels.items():
+            self.fields[name].label = label
+        self.fields['sale_unit_quantity'].help_text = 'Ejemplo: 500 g por bolsa o 12.500 g por arroba de pergamino.'
+        self.fields['is_stock_tracked'].help_text = 'Actívalo para que las compras y ventas actualicen existencias.'
+        self.fields['active'].help_text = 'Desmárcalo para archivar sin borrar compras, ventas ni movimientos.'
