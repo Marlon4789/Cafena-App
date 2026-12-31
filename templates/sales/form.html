@@ -6,7 +6,7 @@
 <div class="card shadow-sm">
     <div class="card-body">
         <h1 class="h4 mb-2">{{ title }}</h1>
-        {% include 'components/_context_help.html' with help_purpose='Registrar una venta y descontar sus presentaciones del inventario.' help_example='Para vender una arroba de pergamino, el producto debe tener una presentación de 12,5 kg y la cantidad debe ser 1.' help_step_1='Escoge una presentación que muestre existencias disponibles.' help_step_2='Escribe cuántas presentaciones vendes y el precio de cada una.' help_step_3='Si falta stock, registra la entrada real que corresponda: saldo inicial, cosecha, transformación o compra; no inventes una compra.' %}
+        {% include 'components/_context_help.html' with help_purpose='Registrar una venta y descontar exactamente lo vendido del inventario.' help_example='A granel: escribe 13,2 kg y el valor total del comprobante. Por presentación: escribe 2 bolsas y el precio de cada bolsa.' help_step_1='Escoge un producto que muestre existencias disponibles.' help_step_2='Usa los campos que correspondan a la modalidad del producto.' help_step_3='Si falta stock, registra la entrada real que corresponda: saldo inicial, cosecha, transformación o compra; no inventes una compra.' %}
         <form method="post" novalidate>
             {% csrf_token %}
             {% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
@@ -16,12 +16,20 @@
             <div class="mt-3">
                 {{ formset.management_form }}
                 <h2 class="h5">Productos vendidos</h2>
-                <p class="text-muted small">El stock se muestra junto al producto. Las cantidades se guardan internamente en gramos.</p>
+                <p class="text-muted small">El stock se muestra junto al producto. El peso se guarda internamente en gramos; el valor total a granel se conserva tal como aparece en el comprobante.</p>
                 {% for item_form in formset.forms %}
                     <div class="border rounded p-3 mb-3">
                         {{ item_form.id }}
                         {% if item_form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ item_form.non_field_errors }}</div>{% endif %}
-                        {% for field in item_form.visible_fields %}{% if field.name != 'DELETE' %}{% include 'components/_form_field.html' with field=field %}{% endif %}{% endfor %}
+                        {% include 'components/_form_field.html' with field=item_form.product %}
+                        <div class="cafena-sale-presentation-fields">
+                            {% include 'components/_form_field.html' with field=item_form.quantity %}
+                            {% include 'components/_form_field.html' with field=item_form.unit_price %}
+                        </div>
+                        <div class="cafena-sale-bulk-fields">
+                            {% include 'components/_form_field.html' with field=item_form.sale_weight_kg %}
+                            {% include 'components/_form_field.html' with field=item_form.total_amount %}
+                        </div>
                         {% if item_form.instance.pk %}
                             <div class="form-check">
                                 {{ item_form.DELETE }}
@@ -38,4 +46,25 @@
 </div>
 </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+    (() => {
+        const refreshSaleMode = (row) => {
+            const product = row.querySelector('select[name$="-product"]');
+            const presentation = row.querySelector('.cafena-sale-presentation-fields');
+            const bulk = row.querySelector('.cafena-sale-bulk-fields');
+            if (!product || !presentation || !bulk) return;
+            const isBulk = product.selectedOptions[0]?.textContent.includes('· A granel ·');
+            presentation.hidden = isBulk;
+            bulk.hidden = !isBulk;
+        };
+        document.querySelectorAll('.border.rounded.p-3.mb-3').forEach((row) => {
+            const product = row.querySelector('select[name$="-product"]');
+            if (!product) return;
+            product.addEventListener('change', () => refreshSaleMode(row));
+            refreshSaleMode(row);
+        });
+    })();
+</script>
 {% endblock %}

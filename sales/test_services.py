@@ -5,6 +5,7 @@ from uuid import uuid4
 from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
 from django.db.models.deletion import ProtectedError
+from django.db.models import Sum
 from django.test import TestCase
 from django.urls import reverse
 
@@ -87,6 +88,57 @@ class SalesServiceTests(TestCase):
         self.assertEqual(movement.movement_type, InventoryMovement.MovementType.SALE_OUT)
         self.assertEqual(movement.quantity, Decimal('500.000'))
         self.assertEqual(InventoryService.get_stock(product), Decimal('1500.000'))
+
+    def test_bulk_sale_uses_exact_weight_total_and_idempotent_retry(self):
+        product = Product.objects.create(
+            name='Pergamino a granel',
+            item_type=Product.ItemType.COFFEE,
+            coffee_stage=Product.CoffeeStage.PARCHMENT,
+            base_unit=Product.BaseUnit.G,
+            sale_mode=Product.SaleMode.BULK,
+            is_sellable=True,
+            is_stock_tracked=True,
+            sale_price=None,
+            sale_unit_quantity=None,
+            active=True,
+        )
+        self.receipt(product, Decimal('20000'))
+        key = str(uuid4())
+        lines = [{
+            'product': product,
+            'quantity': 1,
+            'unit_price': 247853,
+            'sale_weight_grams': Decimal('13200'),
+        }]
+
+        first, first_created = self.create(self.sale_data(), lines, key)
+        second, second_created = self.create(self.sale_data(), lines, key)
+
+        item = first.items.get()
+        self.assertTrue(first_created)
+        self.assertFalse(second_created)
+        self.assertEqual(first.pk, second.pk)
+        self.assertEqual(first.total(), 247853)
+        self.assertEqual(item.unit_quantity_base_snapshot, Decimal('13200.000'))
+        self.assertEqual(item.grams_sold(), Decimal('13200.000'))
+        self.assertEqual(item.inventory_movements.aggregate(total=Sum('quantity'))['total'], Decimal('13200.000'))
+        self.assertEqual(InventoryMovement.objects.filter(movement_type='SALE_OUT').count(), 1)
+        self.assertEqual(InventoryService.get_stock(product), Decimal('6800.000'))
+
+        second, second_created = self.create(
+            self.sale_data(customer_name='Segundo cliente'),
+            [{
+                'product': product,
+                'quantity': 1,
+                'unit_price': 110000,
+                'sale_weight_grams': Decimal('5500'),
+            }],
+        )
+        self.assertTrue(second_created)
+        self.assertEqual(second.total(), 110000)
+        self.assertEqual(second.items.get().grams_sold(), Decimal('5500.000'))
+        self.assertEqual(InventoryMovement.objects.filter(movement_type='SALE_OUT').count(), 2)
+        self.assertEqual(InventoryService.get_stock(product), Decimal('1300.000'))
 
     def test_multiple_units_and_fifo_layers_keep_source_costs(self):
         product = self.make_product('Café FIFO')

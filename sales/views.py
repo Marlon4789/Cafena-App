@@ -29,6 +29,7 @@ def sale_create(request):
                     'product': item_form.cleaned_data['product'],
                     'quantity': item_form.cleaned_data['quantity'],
                     'unit_price': item_form.cleaned_data['unit_price'],
+                    'sale_weight_grams': item_form.cleaned_data.get('sale_weight_grams'),
                 }
                 for item_form in formset.forms
                 if item_form.cleaned_data and not item_form.cleaned_data.get('DELETE', False)

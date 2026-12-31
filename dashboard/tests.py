@@ -1,4 +1,7 @@
 from datetime import date, timedelta
+from decimal import Decimal
+import csv
+from io import StringIO
 
 from django.test import TestCase
 from django.urls import reverse
@@ -62,6 +65,73 @@ class DashboardTests(TestCase):
     def test_home_page_status_code(self):
         response = self.client.get(reverse('dashboard_home'))
         self.assertEqual(response.status_code, 200)
+
+    def test_bulk_sales_keep_exact_total_but_are_not_counted_as_bags(self):
+        product = Product.objects.create(
+            name='Pergamino a granel tablero',
+            item_type=Product.ItemType.COFFEE,
+            coffee_stage=Product.CoffeeStage.PARCHMENT,
+            base_unit=Product.BaseUnit.G,
+            sale_mode=Product.SaleMode.BULK,
+            is_sellable=True,
+            is_stock_tracked=True,
+            sale_unit_quantity=None,
+            sale_price=None,
+            active=True,
+        )
+        sale = Sale.objects.create(sale_date=timezone.localdate(), payment_method='Efectivo')
+        SaleItem.objects.create(
+            sale=sale,
+            product=product,
+            quantity=1,
+            unit_price=247853,
+            unit_quantity_base_snapshot=Decimal('13200'),
+        )
+
+        response = self.client.get(reverse('dashboard_home'))
+
+        summary = MonthlySummary.objects.get(
+            year=timezone.localdate().year,
+            month=timezone.localdate().month,
+        )
+        self.assertEqual(summary.sales_total, 247853)
+        self.assertEqual(summary.bags_sold, 0)
+        self.assertEqual(response.context['sold_bags_total'], 0)
+        self.assertEqual(response.context['kilograms_sold_month'], '13.20 kg')
+
+    def test_csv_export_preserves_bulk_weight_and_authorized_total(self):
+        product = Product.objects.create(
+            name='Pergamino exportación',
+            item_type=Product.ItemType.COFFEE,
+            coffee_stage=Product.CoffeeStage.PARCHMENT,
+            base_unit=Product.BaseUnit.G,
+            sale_mode=Product.SaleMode.BULK,
+            is_sellable=True,
+            is_stock_tracked=True,
+            sale_unit_quantity=None,
+            sale_price=None,
+            active=True,
+        )
+        sale_date = timezone.localdate()
+        sale = Sale.objects.create(sale_date=sale_date, payment_method='Efectivo')
+        SaleItem.objects.create(
+            sale=sale,
+            product=product,
+            quantity=1,
+            unit_price=247853,
+            unit_quantity_base_snapshot=Decimal('13200'),
+        )
+
+        response = self.client.get(reverse('dashboard_export_month', args=[sale_date.year, sale_date.month]))
+
+        rows = list(csv.reader(StringIO(response.content.decode('utf-8'))))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(rows[0][3], 'Modalidad')
+        self.assertEqual(rows[1][3], 'A granel')
+        self.assertEqual(rows[1][4], '13.2')
+        self.assertEqual(rows[1][5], '13200.000')
+        self.assertEqual(rows[1][6], '247853')
+        self.assertEqual(rows[1][8], '247853')
 
     def test_dashboard_metrics_with_sales_and_expenses(self):
         product = Product.objects.create(

@@ -27,11 +27,20 @@ class Product(models.Model):
         ML = 'ML', 'Mililitro'
         UNIT = 'UNIT', 'Unidad'
 
+    class SaleMode(models.TextChoices):
+        PRESENTATION = 'PRESENTATION', 'Por presentación'
+        BULK = 'BULK', 'A granel'
+
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     item_type = models.CharField(max_length=20, choices=ItemType.choices, null=True, blank=True)
     coffee_stage = models.CharField(max_length=10, choices=CoffeeStage.choices, null=True, blank=True)
     base_unit = models.CharField(max_length=4, choices=BaseUnit.choices, null=True, blank=True)
+    sale_mode = models.CharField(
+        max_length=20,
+        choices=SaleMode.choices,
+        default=SaleMode.PRESENTATION,
+    )
     sale_unit_quantity = models.DecimalField(
         max_digits=18,
         decimal_places=3,
@@ -87,9 +96,13 @@ class Product(models.Model):
                 condition=(
                     Q(is_sellable=False)
                     | (
-                        Q(sale_price__isnull=False)
-                        & Q(sale_unit_quantity__gt=0)
-                        & Q(base_unit__in=('G', 'ML', 'UNIT'))
+                        Q(sale_mode='BULK') & Q(base_unit='G')
+                        | (
+                            Q(sale_mode='PRESENTATION')
+                            & Q(sale_price__isnull=False)
+                            & Q(sale_unit_quantity__gt=0)
+                            & Q(base_unit__in=('G', 'ML', 'UNIT'))
+                        )
                     )
                 ),
                 name='cafena_product_sellable_ready',
@@ -135,6 +148,26 @@ class Product(models.Model):
                 ),
             })
 
+    def _validate_sale_mode_history(self):
+        if not self.pk:
+            return
+        previous_mode = type(self).objects.filter(pk=self.pk).values_list('sale_mode', flat=True).first()
+        if previous_mode in (None, self.sale_mode):
+            return
+
+        from sales.models import SaleItem
+
+        has_sales = SaleItem.objects.filter(product_id=self.pk).exists()
+        InventoryMovement = apps.get_model('inventory', 'InventoryMovement')
+        has_inventory_movements = InventoryMovement.objects.filter(product_id=self.pk).exists()
+        if has_sales or has_inventory_movements:
+            raise ValidationError({
+                'sale_mode': (
+                    'No se puede cambiar la modalidad después de registrar ventas o movimientos; '
+                    'crea otro producto para conservar el historial.'
+                ),
+            })
+
     def _validate_sellable_inventory(self):
         if self.is_sellable and not self.is_stock_tracked:
             raise ValidationError({
@@ -145,6 +178,7 @@ class Product(models.Model):
         super().clean()
         self._validate_base_unit_history()
         self._validate_stock_tracking_history()
+        self._validate_sale_mode_history()
         self._validate_sellable_inventory()
         if self.item_type == self.ItemType.COFFEE and not self.coffee_stage:
             raise ValidationError({'coffee_stage': 'El café debe tener una etapa.'})
@@ -153,12 +187,16 @@ class Product(models.Model):
         if self.is_stock_tracked and not self.base_unit:
             raise ValidationError({'base_unit': 'Un producto con stock controlado debe tener unidad base.'})
         if self.is_sellable:
-            if self.sale_price is None:
-                raise ValidationError({'sale_price': 'Un producto vendible debe tener precio.'})
-            if self.sale_unit_quantity is None or self.sale_unit_quantity <= 0:
-                raise ValidationError({'sale_unit_quantity': 'Un producto vendible debe tener contenido comercial positivo.'})
-            if not self.base_unit:
-                raise ValidationError({'base_unit': 'Un producto vendible debe tener unidad base.'})
+            if self.sale_mode == self.SaleMode.BULK:
+                if self.base_unit != self.BaseUnit.G:
+                    raise ValidationError({'base_unit': 'Un producto a granel debe usar gramos como unidad base.'})
+            else:
+                if self.sale_price is None:
+                    raise ValidationError({'sale_price': 'Un producto por presentación debe tener precio.'})
+                if self.sale_unit_quantity is None or self.sale_unit_quantity <= 0:
+                    raise ValidationError({'sale_unit_quantity': 'Un producto por presentación debe tener contenido comercial positivo.'})
+                if not self.base_unit:
+                    raise ValidationError({'base_unit': 'Un producto vendible debe tener unidad base.'})
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
@@ -170,6 +208,7 @@ class Product(models.Model):
             # Domain changes must use instance saves; QuerySet.update() bypasses these guards.
             self._validate_base_unit_history()
             self._validate_stock_tracking_history()
+            self._validate_sale_mode_history()
             super().save(*args, **kwargs)
 
     @property

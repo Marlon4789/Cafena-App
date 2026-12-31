@@ -104,10 +104,16 @@ class SaleItem(models.Model):
 
     def clean(self):
         super().clean()
-        if self.product_id and not self.product.is_sellable:
-            raise ValidationError({'product': 'Solo se pueden vender productos marcados como vendibles.'})
-        if self.product_id and (self.product.sale_unit_quantity is None or self.product.sale_unit_quantity <= 0):
-            raise ValidationError({'product': 'El producto vendible debe tener contenido comercial.'})
+        if self.product_id:
+            if not self.product.is_sellable:
+                raise ValidationError({'product': 'Solo se pueden vender productos marcados como vendibles.'})
+            if self.product.sale_mode == Product.SaleMode.BULK:
+                if self.product.base_unit != Product.BaseUnit.G:
+                    raise ValidationError({'product': 'Un producto a granel debe usar gramos como unidad base.'})
+                if self.unit_quantity_base_snapshot is None or self.unit_quantity_base_snapshot <= 0:
+                    raise ValidationError({'product': 'La venta a granel requiere un peso exacto.'})
+            elif self.product.sale_unit_quantity is None or self.product.sale_unit_quantity <= 0:
+                raise ValidationError({'product': 'El producto por presentación debe tener contenido comercial.'})
 
     def _assert_inventory_fields_are_immutable(self):
         if not self.pk:
@@ -130,8 +136,15 @@ class SaleItem(models.Model):
         self._assert_inventory_fields_are_immutable()
         if self.product_id:
             product = self.product
-            if not product.is_sellable or product.sale_unit_quantity is None or product.sale_unit_quantity <= 0:
-                raise ValidationError('El producto debe ser vendible y tener contenido comercial positivo.')
+            if not product.is_sellable:
+                raise ValidationError('El producto debe estar habilitado para venta.')
+            if product.sale_mode == Product.SaleMode.BULK:
+                if product.base_unit != Product.BaseUnit.G:
+                    raise ValidationError('El producto a granel debe usar gramos como unidad base.')
+                if self.unit_quantity_base_snapshot is None or self.unit_quantity_base_snapshot <= 0:
+                    raise ValidationError('La venta a granel requiere un peso exacto.')
+            elif product.sale_unit_quantity is None or product.sale_unit_quantity <= 0:
+                raise ValidationError('El producto debe tener contenido comercial positivo.')
 
             # A newly created sale item always captures the current catalog
             # presentation; callers cannot inject a different initial snapshot.
@@ -139,7 +152,7 @@ class SaleItem(models.Model):
             if self.pk:
                 previous_product_id = type(self).objects.filter(pk=self.pk).values_list('product_id', flat=True).first()
                 refresh_snapshot = refresh_snapshot or previous_product_id != self.product_id
-            if refresh_snapshot:
+            if refresh_snapshot and product.sale_mode == Product.SaleMode.PRESENTATION:
                 self.unit_quantity_base_snapshot = product.sale_unit_quantity
                 if kwargs.get('update_fields') is not None:
                     kwargs['update_fields'] = set(kwargs['update_fields']) | {'unit_quantity_base_snapshot'}

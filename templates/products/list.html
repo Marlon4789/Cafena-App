@@ -10,6 +10,7 @@
             <thead class="table-light">
                 <tr>
                     <th scope="col">Nombre</th>
+                    <th scope="col">Modalidad</th>
                     <th scope="col">Contenido</th>
                     <th scope="col">Precio</th>
                     <th scope="col">Costo</th>
@@ -25,8 +26,9 @@
                     {% if product.active %}{% url 'product_archive' product.pk as product_archive_url %}{% endif %}
                     <tr>
                         <td>{{ product.name }}</td>
-                        <td>{{ product.sale_unit_quantity|default_if_none:"—" }} {{ product.get_base_unit_display|default:"" }}</td>
-                        <td>{{ product.sale_price|co_currency }}</td>
+                        <td>{{ product.get_sale_mode_display }}</td>
+                        <td>{% if product.sale_mode == 'BULK' %}Peso exacto{% else %}{{ product.sale_unit_quantity|default_if_none:"—" }} {{ product.get_base_unit_display|default:"" }}{% endif %}</td>
+                        <td>{% if product.sale_mode == 'BULK' %}Según comprobante{% else %}{{ product.sale_price|co_currency }}{% endif %}</td>
                         <td>{% if product.production_cost is None %}—{% else %}{{ product.production_cost|co_currency }}{% endif %}</td>
                         <td>{% if product.profit_per_unit is None %}—{% else %}{{ product.profit_per_unit|co_currency }}{% endif %}</td>
                         <td>{% if product.margin_percentage is None %}—{% else %}{{ product.margin_percentage }} %{% endif %}</td>
@@ -35,7 +37,7 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="8" class="p-0">
+                        <td colspan="9" class="p-0">
                             {% include 'components/_empty_state.html' with empty_icon='bi-tags' empty_title='No hay productos registrados.' empty_description='Crea un producto para gestionar inventario, ventas y márgenes.' empty_action_url=product_create_url empty_action_label='Crear producto' empty_action_icon='bi-plus-lg' %}
                         </td>
                     </tr>

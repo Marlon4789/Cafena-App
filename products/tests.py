@@ -180,7 +180,7 @@ class ProductCatalogTests(TestCase):
             set(ProductForm.Meta.fields),
             {
                 'name', 'description', 'item_type', 'coffee_stage', 'base_unit',
-                'sale_unit_quantity', 'is_sellable', 'is_stock_tracked',
+                'sale_mode', 'sale_unit_quantity', 'is_sellable', 'is_stock_tracked',
                 'sale_price', 'production_cost', 'active',
             },
         )

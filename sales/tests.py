@@ -109,6 +109,31 @@ class SalesTests(TestCase):
         self.assertContains(response, 'Cliente sin stock')
         self.assertEqual(Sale.objects.count(), 0)
 
+    def test_bulk_sale_form_accepts_comma_and_dot_decimal_kg(self):
+        from .forms import SaleItemForm
+
+        product = Product.objects.create(
+            name='Pergamino a granel formulario',
+            item_type=Product.ItemType.COFFEE,
+            coffee_stage=Product.CoffeeStage.PARCHMENT,
+            base_unit=Product.BaseUnit.G,
+            sale_mode=Product.SaleMode.BULK,
+            is_sellable=True,
+            is_stock_tracked=True,
+            active=True,
+        )
+        for value in ('13,2', '13.2'):
+            with self.subTest(value=value):
+                form = SaleItemForm(data={
+                    'product': product.pk,
+                    'sale_weight_kg': value,
+                    'total_amount': '247853',
+                })
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.cleaned_data['sale_weight_grams'], Decimal('13200.000'))
+                self.assertEqual(form.cleaned_data['quantity'], 1)
+                self.assertEqual(form.cleaned_data['unit_price'], 247853)
+
     def test_historical_sale_item_price_and_quantity_snapshot_survive_product_deactivation(self):
         product = Product.objects.create(
             name='Café Histórico Inactivo',

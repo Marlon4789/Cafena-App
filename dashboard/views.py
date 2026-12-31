@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from django.db.models import Sum, F, FloatField, Avg, Q
 import json
 from django.shortcuts import render
@@ -26,7 +27,7 @@ def get_month_range(year, month):
 def summarize_period(sales_qs, expense_qs):
     sales_data = sales_qs.aggregate(
         total=Sum(F('unit_price') * F('quantity'), output_field=FloatField()),
-        bags_sold=Sum('quantity'),
+        bags_sold=Sum('quantity', filter=Q(product__sale_mode=Product.SaleMode.PRESENTATION)),
     )
     expenses_total = expense_qs.aggregate(total=Sum('amount'))['total'] or 0
     sales_total = sales_data['total'] or 0
@@ -174,12 +175,18 @@ def home(request):
     ):
         stock_grams = InventoryService.get_stock(product)
         stock_kilos += stock_grams / 1000
-        if product.is_sellable and product.sale_unit_quantity:
+        if (
+            product.is_sellable
+            and product.sale_mode == Product.SaleMode.PRESENTATION
+            and product.sale_unit_quantity
+        ):
             stock_bags += stock_grams / product.sale_unit_quantity
 
     all_time_sales_total = SaleItem.objects.aggregate(total=Sum(F('unit_price') * F('quantity'), output_field=FloatField()))['total'] or 0
     fallback_bag_price = Product.objects.filter(active=True).aggregate(avg_price=Avg('sale_price'))['avg_price'] or 0
-    sold_bags_total = SaleItem.objects.aggregate(total=Sum('quantity'))['total'] or 0
+    sold_bags_total = SaleItem.objects.filter(
+        product__sale_mode=Product.SaleMode.PRESENTATION,
+    ).aggregate(total=Sum('quantity'))['total'] or 0
     average_value_per_bag = float(
         (all_time_sales_total / sold_bags_total) if sold_bags_total else fallback_bag_price,
     )
@@ -241,14 +248,35 @@ def export_month_csv(request, year, month):
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
     writer = csv.writer(response)
     # header
-    writer.writerow(['ID Venta', 'Fecha Venta', 'Producto', 'Cantidad', 'Precio Unitario', 'Total'])
+    writer.writerow([
+        'ID Venta', 'Fecha Venta', 'Producto', 'Modalidad', 'Cantidad / peso (kg)',
+        'Peso (g)', 'Valor por presentación / comprobante (COP)',
+        'Precio/kg informativo (COP)', 'Total (COP)',
+    ])
     total = 0
     for item in qs:
         line_total = item.unit_price * item.quantity
         total += line_total
-        writer.writerow([item.sale.id, item.sale.sale_date, item.product.name, item.quantity, item.unit_price, line_total])
+        weight_grams = item.grams_sold()
+        if item.product.sale_mode == Product.SaleMode.BULK:
+            quantity_or_weight = item.kilos_sold().normalize()
+            value = line_total
+            price_per_kg = (
+                (Decimal(line_total) * Decimal('1000') / weight_grams).quantize(Decimal('0.01'))
+                if weight_grams else ''
+            )
+            mode = 'A granel'
+        else:
+            quantity_or_weight = item.quantity
+            value = item.unit_price
+            price_per_kg = ''
+            mode = 'Por presentación'
+        writer.writerow([
+            item.sale.id, item.sale.sale_date, item.product.name, mode,
+            quantity_or_weight, weight_grams, value, price_per_kg, line_total,
+        ])
     writer.writerow([])
-    writer.writerow(['', '', 'Totales', '', '', total])
+    writer.writerow(['', '', 'Totales', '', '', '', '', '', total])
     return response
 
 
@@ -266,7 +294,11 @@ def export_month_xlsx(request, year, month):
     ws = wb.active
     ws.title = f"Ventas_{year}_{month:02d}"
 
-    headers = ['ID Venta', 'Fecha Venta', 'Producto', 'Cantidad', 'Precio Unitario', 'Total']
+    headers = [
+        'ID Venta', 'Fecha Venta', 'Producto', 'Modalidad', 'Cantidad / peso (kg)',
+        'Peso (g)', 'Valor por presentación / comprobante (COP)',
+        'Precio/kg informativo (COP)', 'Total (COP)',
+    ]
     header_font = Font(bold=True)
     for col, h in enumerate(headers, start=1):
         cell = ws.cell(row=1, column=col, value=h)
@@ -277,21 +309,38 @@ def export_month_xlsx(request, year, month):
     for row_idx, item in enumerate(qs, start=2):
         line_total = (item.unit_price or 0) * (item.quantity or 0)
         total += line_total
+        weight_grams = item.grams_sold()
+        if item.product.sale_mode == Product.SaleMode.BULK:
+            quantity_or_weight = float(item.kilos_sold())
+            value = line_total
+            price_per_kg = (
+                float((Decimal(line_total) * Decimal('1000') / weight_grams).quantize(Decimal('0.01')))
+                if weight_grams else None
+            )
+            mode = 'A granel'
+        else:
+            quantity_or_weight = item.quantity
+            value = item.unit_price
+            price_per_kg = None
+            mode = 'Por presentación'
         ws.cell(row=row_idx, column=1, value=item.sale.id)
         ws.cell(row=row_idx, column=2, value=item.sale.sale_date.isoformat())
         ws.cell(row=row_idx, column=3, value=item.product.name)
-        ws.cell(row=row_idx, column=4, value=item.quantity)
-        ws.cell(row=row_idx, column=5, value=item.unit_price)
-        ws.cell(row=row_idx, column=6, value=line_total)
+        ws.cell(row=row_idx, column=4, value=mode)
+        ws.cell(row=row_idx, column=5, value=quantity_or_weight)
+        ws.cell(row=row_idx, column=6, value=float(weight_grams) if weight_grams else 0)
+        ws.cell(row=row_idx, column=7, value=value)
+        ws.cell(row=row_idx, column=8, value=price_per_kg)
+        ws.cell(row=row_idx, column=9, value=line_total)
 
     # Totals row
     total_row = qs.count() + 2
-    ws.cell(row=total_row, column=5, value='Totales')
-    tot_cell = ws.cell(row=total_row, column=6, value=total)
+    ws.cell(row=total_row, column=8, value='Totales')
+    tot_cell = ws.cell(row=total_row, column=9, value=total)
     tot_cell.font = Font(bold=True)
 
     # Format columns
-    for col in ['E', 'F']:
+    for col in ['G', 'H', 'I']:
         for cell in ws[col]:
             try:
                 cell.number_format = numbers.FORMAT_CURRENCY_USD_SIMPLE
@@ -299,7 +348,7 @@ def export_month_xlsx(request, year, month):
                 pass
 
     # Adjust column widths
-    dims = {1: 10, 2: 15, 3: 30, 4: 10, 5: 15, 6: 15}
+    dims = {1: 10, 2: 15, 3: 30, 4: 18, 5: 18, 6: 12, 7: 24, 8: 22, 9: 15}
     for col, width in dims.items():
         ws.column_dimensions[openpyxl.utils.get_column_letter(col)].width = width
 

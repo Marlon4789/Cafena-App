@@ -55,10 +55,19 @@ class SalesService:
             product = cls._line_value(line, 'product')
             quantity = cls._line_value(line, 'quantity')
             unit_price = cls._line_value(line, 'unit_price')
+            sale_weight_grams = cls._line_value(line, 'sale_weight_grams')
             product_id = getattr(product, 'pk', product)
             if product_id is None:
                 raise SalesOperationError(f'La línea {position} requiere un producto guardado.')
-            if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+            if sale_weight_grams is not None:
+                try:
+                    sale_weight_grams = SaleItem._meta.get_field('unit_quantity_base_snapshot').clean(
+                        sale_weight_grams, None,
+                    )
+                except ValidationError as exc:
+                    raise SalesOperationError(f'El peso de la línea {position} no es válido.') from exc
+                quantity = 1
+            elif isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
                 raise SalesOperationError(f'La cantidad de la línea {position} debe ser un entero positivo.')
             try:
                 unit_price = SaleItem._meta.get_field('unit_price').clean(unit_price, None)
@@ -69,6 +78,7 @@ class SalesService:
                 'product_id': product_id,
                 'quantity': quantity,
                 'unit_price': unit_price,
+                'sale_weight_grams': sale_weight_grams,
             })
         if not normalized:
             raise SalesOperationError('Una venta operativa debe tener al menos un ítem.')
@@ -95,8 +105,18 @@ class SalesService:
             cls.validate_product_eligibility(product)
             if product.base_unit not in Product.BaseUnit.values:
                 raise SalesOperationError(f'El producto {product.name} no tiene una unidad base válida.')
-            if product.sale_unit_quantity is None or product.sale_unit_quantity <= 0:
-                raise SalesOperationError(f'El producto {product.name} no tiene contenido comercial válido.')
+            if product.sale_mode == Product.SaleMode.BULK:
+                if product.base_unit != Product.BaseUnit.G:
+                    raise SalesOperationError(f'El producto {product.name} a granel debe usar gramos.')
+                if line['sale_weight_grams'] is None:
+                    raise SalesOperationError(f'La venta a granel de {product.name} requiere un peso exacto.')
+            else:
+                if product.sale_unit_quantity is None or product.sale_unit_quantity <= 0:
+                    raise SalesOperationError(f'El producto {product.name} no tiene contenido comercial válido.')
+                if line['sale_weight_grams'] is not None:
+                    raise SalesOperationError(
+                        f'El producto {product.name} se vende por presentación y no acepta peso a granel.',
+                    )
         return products
 
     @staticmethod
@@ -113,10 +133,18 @@ class SalesService:
         ):
             return False
         existing_lines = sorted(
-            sale.items.values_list('product_id', 'quantity', 'unit_price'),
+            (
+                item.product_id,
+                item.quantity,
+                item.unit_price,
+                item.unit_quantity_base_snapshot if item.product.sale_mode == Product.SaleMode.BULK else None,
+            )
+            for item in sale.items.select_related('product')
         )
         requested_lines = sorted(
-            (line['product_id'], line['quantity'], line['unit_price']) for line in lines
+            (
+                line['product_id'], line['quantity'], line['unit_price'], line['sale_weight_grams'],
+            ) for line in lines
         )
         return existing_lines == requested_lines
 
@@ -179,6 +207,8 @@ class SalesService:
                 quantity=line['quantity'],
                 unit_price=line['unit_price'],
             )
+            if line['sale_weight_grams'] is not None:
+                item.unit_quantity_base_snapshot = line['sale_weight_grams']
             # SaleItem.save fixes the snapshot from the current product catalog;
             # callers cannot supply an alternate snapshot through this service.
             item.save(force_insert=True)

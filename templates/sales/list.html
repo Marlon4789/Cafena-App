@@ -14,8 +14,8 @@
                     <th>Cliente</th>
                     <th>Método</th>
                     <th>Nota</th>
-                    <th>Unidades</th>
-                    <th>Cantidad</th>
+                    <th>Detalle</th>
+                    <th>Peso vendido</th>
                     <th>Total</th>
                     <th>Acciones</th>
                 </tr>
@@ -27,7 +27,15 @@
                         <td>{{ sale.customer_name|default:'N/A' }}</td>
                         <td>{{ sale.payment_method }}</td>
                         <td>{{ sale.notes|default:'-' }}</td>
-                        <td>{{ sale.quantity_units }}</td>
+                        <td>
+                            {% for item in sale.items.all %}
+                                {% if item.product.sale_mode == 'BULK' %}
+                                    {{ item.product.name }}: {{ item.grams_sold|co_mass }} a granel
+                                {% else %}
+                                    {{ item.product.name }}: {{ item.quantity }} presentación(es)
+                                {% endif %}{% if not forloop.last %}<br>{% endif %}
+                            {% endfor %}
+                        </td>
                         <td>{{ sale.grams_sold|co_mass }}</td>
                         <td>{{ sale.total|co_currency }}</td>
                         <td class="table-actions">
